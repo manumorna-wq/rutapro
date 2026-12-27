@@ -72,7 +72,7 @@
   <div class="top">
     <div class="brand" onclick="tapLogoMenu()">Ruta<span>PRO</span> · En Cabina</div>
     <div style="display:flex;gap:6px">
-      <button class="pill" onclick="openModal('modalPlates')">🚛 <span id="lblPlate">Placa</span></button>
+      <button class="pill" onclick="openModal('modalPlates')">🚛 <span id="lblPlate">AAA-000</span></button>
       <button class="pill gold" onclick="openWallet()">💰 Mis Pagos</button>
     </div>
   </div>
@@ -129,7 +129,7 @@
 
     <div class="fg">
       <label>Anticipo completo ($ COP)</label>
-      <input id="inpAdv" type="number" inputmode="numeric" placeholder="Ej. 2500000"/>
+      <input id="inpAdv" type="number" inputmode="numeric" placeholder="000"/>
     </div>
 
     <div id="boxCargo" class="card" style="background:#0e121a;margin-top:8px">
@@ -144,16 +144,22 @@
         <button type="button" id="btnUnitGal" onclick="setCargoUnit('gal')">Por Galones (gal)</button>
       </div>
       <div class="row">
-        <div class="fg">
-          <label id="lblQty">Cantidad (kg)</label>
-          <input id="inpQty" type="number" inputmode="decimal" placeholder="Ej. 34530"/>
-        </div>
-        <div class="fg">
-          <label id="lblRate">Valor por tonelada ($/ton)</label>
-          <input id="inpRate" type="number" inputmode="numeric" placeholder="Ej. 190000"/>
-        </div>
-      </div>
-    </div>
+  <div class="fg">
+    <label id="lblQty">Cantidad (kg)</label>
+    <input id="inpQty" type="text" inputmode="decimal" oninput="updateStartPreview()" placeholder="000"/>
+  </div>
+  <div class="fg">
+    <label id="lblRate">Valor por tonelada ($/ton)</label>
+    <input id="inpRate" type="text" inputmode="decimal" oninput="updateStartPreview()" placeholder="000"/>
+  </div>
+</div>
+<div id="lblStartFreightPrev" style="font-size:12px;color:var(--gold);font-weight:700;margin-top:4px">Flete estimado: $0</div>
+<div class="fg" style="margin-top:8px">
+  <label>📅 Fecha de Cargue (editable)</label>
+  <input id="inpLoadDate" type="date"/>
+</div>
+</div>
+
 
     <button class="btn ok" onclick="startTrip()">▶ INICIAR VIAJE</button>
   </div>
@@ -186,6 +192,12 @@
         <button class="btn bad" onclick="initFinishTrip()">⏹ FINALIZAR VIAJE</button>
       </div>
     </div>
+<div id="boxStandby" class="card hide" style="border-color:var(--gold);background:#1b1708;margin-top:8px;text-align:center">
+  <div style="font-size:12px;font-weight:800;color:var(--gold)">🏭 EN DESTINO · STANDBY ACTIVO</div>
+  <div id="lblStandbySince" style="font-size:11px;color:var(--mut);margin-top:2px">Llegada: —</div>
+  <div id="lblStandbyTimer" style="font-size:26px;font-weight:900;color:#fff;margin-top:4px;letter-spacing:1px">⏱ 00h 00m 00s</div>
+  <div style="font-size:11px;color:var(--mut);margin-top:2px">Esperando turno de descargue · se detiene al finalizar</div>
+</div>
 
     <div id="listGroups"></div>
   </div>
@@ -254,34 +266,43 @@
     </div>
     <div class="fg">
       <label>Categoría</label>
-      <select id="expCat" onchange="onExpCatChange()">
-        <option value="acpm">Combustible · ACPM</option>
-        <option value="urea">Combustible · Urea</option>
-        <option value="peaje">Peaje</option>
-        <option value="parqueadero">Parqueadero</option>
-        <option value="bascula">Báscula</option>
-        <option value="standby">Standby (Espera)</option>
-        <option value="cargue">Cargue / Descargue</option>
-        <option value="mantenimiento">Mantenimiento</option>
-        <option value="lavado_interno">Lavado interno de tanque</option>
-        <option value="lavado_gamuzeado">Lavado interno + gamuzeado</option>
-        <option value="novedad">Novedad vial (Reporte)</option>
-      </select>
-    </div>
-    <div id="boxPayType" class="hide">
-      <label>Forma de pago</label>
-      <div class="seg">
-        <button type="button" id="btnPayCash" class="act" onclick="setPayType('cash')">Efectivo</button>
-        <button type="button" id="btnPayTag" onclick="setPayType('tag')">TAG (Aparte)</button>
-      </div>
-    </div>
-    <div id="boxFuelQty" class="fg">
-      <label id="lblFuelQty">Galones (ACPM)</label>
-      <input id="expQty" type="number" inputmode="decimal" placeholder="Ej. 45.5"/>
-    </div>
+  <select id="expCat" onchange="onExpCatChange()">
+  <option value="acpm">Combustible ACPM</option>
+  <option value="urea">Combustible Urea</option>
+  <option value="peaje">Peaje</option>
+  <option value="parqueadero">Parqueadero</option>
+  <option value="bascula">Báscula</option>
+  <option value="cargue">Cargue / Descargue</option>
+  <option value="mantenimiento">Mantenimiento</option>
+  <option value="llantas">Reparación de Llantas</option>
+  <option value="engrase">Engrase</option>
+  <option value="lavado">Lavado</option>
+  <option value="comision">Comisión Despachador (Opcional)</option>
+  <option value="novedad">Novedad vial (Reporte)</option>
+</select>
+</div>
+<div id="boxCargueTipo" class="fg hide">
+  <label>Tipo de operación</label>
+  <select id="expCargueTipo">
+    <option value="Cargue">Cargue</option>
+    <option value="Descargue">Descargue</option>
+  </select>
+</div>
+<div id="boxPayType" class="fg hide">
+  <label>Forma de pago</label>
+  <div class="seg">
+    <button type="button" id="btnPayCash" class="act" onclick="setPayType('cash')">Efectivo</button>
+    <button type="button" id="btnPayTag" onclick="setPayType('tag')">TAG (Aparte)</button>
+  </div>
+</div>
+<div id="boxFuelQty" class="fg">
+  <label id="lblFuelQty">Galones (ACPM)</label>
+  <input id="expQty" type="text" inputmode="decimal" placeholder="000"/>
+</div>
+
     <div id="boxExpVal" class="fg">
       <label id="lblExpVal">Valor ($ COP)</label>
-      <input id="expVal" type="number" inputmode="numeric" placeholder="0"/>
+      <input id="expVal" type="number" inputmode="numeric" placeholder="000"/>
     </div>
     <div class="fg">
       <label>Detalle / Nota</label>
@@ -307,24 +328,45 @@
       <b style="color:var(--gold)">📦 Entrega y Cumplido Final</b>
       <button class="pill" onclick="closeModal('modalFinish')">✕</button>
     </div>
-    <div id="boxFinishCargo">
-      <div class="fg">
-        <label id="lblDelivQty">Cantidad entregada (kg)</label>
-        <input id="inpDelivQty" type="number" inputmode="decimal" placeholder="Ej. 34330"/>
-      </div>
-      <div class="fg">
-        <label>Foto obligatoria del cumplido / tiquete</label>
-        <div class="row" style="margin-bottom:6px">
-          <button type="button" class="btn gold" onclick="openLiveCam('cumplido')">📷 Cámara</button>
-          <button type="button" class="btn" style="background:#1c2230;border:1px solid var(--line)" onclick="triggerFile('inpCumplidoGal')">🖼️ Galería</button>
-        </div>
-        <input id="inpCumplidoCam" type="file" accept="image/*" capture="environment" style="position:fixed;top:-100px;opacity:0" onchange="previewCumplido(this)"/>
-        <input id="inpCumplidoGal" type="file" accept="image/*,application/pdf" style="position:fixed;top:-100px;opacity:0" onchange="previewCumplido(this)"/>
-        <img id="imgCumPrev" class="hide" style="width:100%;max-height:150px;object-fit:cover;border-radius:8px;margin-top:6px"/>
-      </div>
+<div id="boxFinishCargo">
+  <div class="fg">
+    <label>Unidad de entrega en destino</label>
+    <div class="seg">
+      <button type="button" id="btnDelvKg" class="act" onclick="setDelvUnit('kg')">Por Peso (kg)</button>
+      <button type="button" id="btnDelvGal" onclick="setDelvUnit('gal')">Por Galones (gal)</button>
     </div>
-    <button id="btnConfFinish" class="btn bad" onclick="confirmFinishTrip()">⏹ Confirmar y Cerrar Viaje</button>
   </div>
+  <div class="row">
+    <div class="fg">
+      <label id="lblDelvQty">Cantidad entregada (kg)</label>
+      <input id="inpDelvQty" type="text" inputmode="decimal" oninput="updateFinishPreview()" placeholder="000"/>
+    </div>
+    <div class="fg">
+      <label id="lblDelvRate">Tarifa liquidación ($/ton)</label>
+      <input id="inpDelvRate" type="text" inputmode="decimal" oninput="updateFinishPreview()" placeholder="000"/>
+    </div>
+  </div>
+  <div id="lblFinishFreightPrev" style="font-size:12px;color:var(--gold);font-weight:700;margin-bottom:8px">Flete a liquidar: $0</div>
+  <div class="fg">
+    <label>Foto obligatoria del cumplido / tiquete</label>
+    <div class="row" style="margin-bottom:6px">
+      <button type="button" class="btn gold" onclick="openLiveCam('cumplido')">📷 Cámara</button>
+      <button type="button" class="btn" style="background:#1c2230;border:1px solid var(--line)" onclick="triggerFile('inpCumplidoGal')">🖼️ Galería</button>
+    </div>
+    <input id="inpCumplidoCam" type="file" accept="image/*" capture="environment" style="position:fixed;top:-100px;opacity:0" onchange="previewCumplido(this)"/>
+    <input id="inpCumplidoGal" type="file" accept="image/*,application/pdf" style="position:fixed;top:-100px;opacity:0" onchange="previewCumplido(this)"/>
+    <img id="imgCumPrev" class="hide" style="width:100%;max-height:150px;object-fit:cover;border-radius:8px;margin-top:6px"/>
+  </div>
+</div>
+<button type="button" id="btnAskFinish" class="btn bad" onclick="askConfirmFinish()">⏹ FINALIZAR Y LIQUIDAR VIAJE</button>
+<div id="boxConfirmFinish" class="card hide" style="border-color:var(--bad);background:#261215;margin-top:8px;text-align:center">
+  <div style="font-size:12px;font-weight:800;color:#fca5a5;margin-bottom:6px">⚠️ ¿Seguro que deseas cerrar este viaje definitivamente?</div>
+  <div class="row" style="margin-bottom:0">
+    <button type="button" class="btn" style="background:#1c2230" onclick="cancelConfirmFinish()">Cancelar</button>
+    <button type="button" id="btnConfFinish" class="btn ok" onclick="confirmFinishTrip()">✅ Sí, Cerrar Viaje</button>
+  </div>
+</div>
+
 </div>
 
 <div id="modalPlates" class="modal">
@@ -335,7 +377,7 @@
     </div>
     <div id="platesList" style="margin-bottom:10px"></div>
     <div class="card" style="background:#0e121a;margin-bottom:0">
-      <div class="fg"><label>Nueva Placa</label><input id="newPlate" placeholder="Ej. LPM860" style="text-transform:uppercase"/></div>
+      <div class="fg"><label>Nueva Placa</label><input id="newPlate" placeholder="Ej. AAA-000" style="text-transform:uppercase"/></div>
       <div class="row">
         <div class="fg"><label>Ejes en vacío</label><select id="newAxEmpty"><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5" selected>5</option></select></div>
         <div class="fg"><label>Ejes cargado</label><select id="newAxLoad"><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6" selected>6</option></select></div>
@@ -391,7 +433,8 @@ const KEY_HISTORY = "rp2_history";
 const KEY_PIN = "rp2_office_pin";
 const KEY_WALLET = "rp2_driver_wallet";
 
-let plates = JSON.parse(localStorage.getItem(KEY_PLATES) || '[{"plate":"LPM860","emptyAx":5,"loadAx":6}]');
+let plates = JSON.parse(localStorage.getItem(KEY_PLATES) || '[{"plate":"AAA-000","emptyAx":5,"loadAx":6}]');
+
 let curPlate = localStorage.getItem(KEY_CUR_PLATE) || plates.at(0).plate;
 let trip = JSON.parse(localStorage.getItem(KEY_ACTIVE) || "null");
 let historyTrips = JSON.parse(localStorage.getItem(KEY_HISTORY) || "null") || new Array();
@@ -507,7 +550,8 @@ function snapLiveCam(){
 
 
 function renderPlatesUI(){
-  $("lblPlate").textContent = curPlate;
+$("lblPlate").textContent = curPlate || "AAA-000";
+
   const pObj = plates.find(p => p.plate === curPlate) || plates.at(0);
   if(pObj && !trip){
     const m = $("selMode").value;
@@ -549,13 +593,31 @@ function onModeChange(){
   $("boxCargo").classList.toggle("hide", !startsLoaded);
 }
 
+function parseDec(v){
+  return parseFloat(String(v || "").replace(/\s/g, "").replace(",", ".")) || 0;
+}
+
+function normRate(r, unit){
+  return (unit === "kg" && r > 0 && r < 1000) ? r * 1000 : r;
+}
+
+function updateStartPreview(){
+  const q = parseDec($("inpQty").value);
+  const r = normRate(parseDec($("inpRate").value), cargoUnit);
+  const f = cargoUnit === "kg" ? (q / 1000) * r : q * r;
+  $("lblStartFreightPrev").textContent = "Flete estimado: " + fmtMoney(Math.round(f));
+}
+
+
 function setCargoUnit(u){
   cargoUnit = u;
   $("btnUnitKg").classList.toggle("act", u === "kg");
   $("btnUnitGal").classList.toggle("act", u === "gal");
   $("lblQty").textContent = u === "kg" ? "Cantidad (kg)" : "Cantidad (galones)";
   $("lblRate").textContent = u === "kg" ? "Valor por tonelada ($/ton)" : "Valor por galón ($/gal)";
+  updateStartPreview();
 }
+
 
 function useMyLoc(){
   if(!navigator.geolocation) return alert("GPS no disponible en este equipo.");
@@ -647,15 +709,17 @@ async function startTrip(){
 
   const estKm = Number($("kpiDist").dataset.km) || 0;
   const pObj = plates.find(p => p.plate === curPlate) || {plate:curPlate, emptyAx:5, loadAx:6};
-  const startsLoaded = (mode === "loaded" || mode === "load_empty");
+    const startsLoaded = (mode === "loaded" || mode === "load_empty");
   const prod = startsLoaded ? ($("inpProd")?.value.trim() || "") : "";
-  const cQty = startsLoaded ? (Number($("inpQty")?.value) || 0) : 0;
-  const cRate = startsLoaded ? (Number($("inpRate")?.value) || 0) : 0;
+  const cQty = startsLoaded ? parseDec($("inpQty")?.value) : 0;
+    const cRate = startsLoaded ? normRate(parseDec($("inpRate")?.value), cargoUnit) : 0;
+
   const cTotal = cQty > 0 ? Math.round((cargoUnit === "kg" ? cQty / 1000 : cQty) * cRate) : 0;
+  const loadDate = ($("inpLoadDate")?.value) || new Date().toISOString().slice(0, 10);
 
   trip = {
-    id: "TRIP-" + Date.now(),
-    plate: curPlate,
+    id: "TRP-" + Date.now(),
+    plate: curPlate || "AAA-000",
     emptyAx: pObj.emptyAx,
     loadAx: pObj.loadAx,
     mode,
@@ -666,8 +730,11 @@ async function startTrip(){
     adv,
     estKm,
     gpsKm: 0,
+    loadDate,
     startedAt: Date.now(),
     legStartedAt: Date.now(),
+    arrivedAt: null,
+    standbyMs: 0,
     stoppedMs: 0,
     lat: Number($("inpOrigin").dataset.lat) || null,
     lon: Number($("inpOrigin").dataset.lon) || null,
@@ -676,8 +743,11 @@ async function startTrip(){
     fulfillment: null
   };
 
+  ["inpAdv","inpProd","inpQty","inpRate","inpLoadDate","inpOrigin","inpDest"].forEach(id => { if($(id)) $(id).value = ""; });
+  updateStartPreview();
   saveTrip();
   resumeActiveTrip();
+
 
   if(navigator.geolocation){
     navigator.geolocation.getCurrentPosition(async pos => {
@@ -761,11 +831,30 @@ function switchPhase(){
   syncCloud(true);
 }
 
+let standbyInt = null;
+function startStandbyClock(){
+  if(standbyInt) clearInterval(standbyInt);
+  const tick = () => {
+    if(!trip || !trip.arrivedAt){
+      if(standbyInt) clearInterval(standbyInt);
+      return;
+    }
+    const ms = Math.max(0, Date.now() - trip.arrivedAt);
+    const s = Math.floor(ms / 1000);
+    const hh = String(Math.floor(s / 3600)).padStart(2, "0");
+    const mm = String(Math.floor((s % 3600) / 60)).padStart(2, "0");
+    const ss = String(s % 60).padStart(2, "0");
+    if($("lblStandbyTimer")) $("lblStandbyTimer").textContent = `⏱ ${hh}h ${mm}m ${ss}s`;
+  };
+  tick();
+  standbyInt = setInterval(tick, 1000);
+}
+
 function markArrived(){
   if(!trip) return;
-  trip.arrivedAt = Date.now();
+  if(!trip.arrivedAt) trip.arrivedAt = Date.now();
   saveTrip();
-  $("btnArrive").textContent = "✅ Llegada registrada";
+  renderActiveUI();
   syncCloud(true);
 }
 
@@ -777,15 +866,16 @@ function shareClientLink(){
 }
 
 const CAT_LABELS = {
-  acpm:"Combustible · ACPM", urea:"Combustible · Urea", peaje:"Peaje",
-  parqueadero:"Parqueadero", bascula:"Báscula", standby:"Standby (Espera)",
-  cargue:"Cargue / Descargue", mantenimiento:"Mantenimiento",
-  lavado_interno:"Lavado interno de tanque", lavado_gamuzeado:"Lavado interno + gamuzeado",
-  novedad:"Novedad vial"
+  acpm:"Combustible ACPM", urea:"Combustible Urea", peaje:"Peaje",
+  parqueadero:"Parqueadero", bascula:"Báscula", cargue:"Cargue / Descargue",
+  mantenimiento:"Mantenimiento", llantas:"Reparación de Llantas",
+  engrase:"Engrase", lavado:"Lavado",
+  comision:"Comisión Despachador", novedad:"Novedad vial"
 };
 
 function renderActiveUI(){
   if(!trip){
+    if(standbyInt) clearInterval(standbyInt);
     $("boxSetup").classList.remove("hide");
     $("boxActive").classList.add("hide");
     $("lblStatus").textContent = "Listo para iniciar";
@@ -797,8 +887,16 @@ function renderActiveUI(){
   $("boxActive").classList.remove("hide");
   $("lblRouteTitle").textContent = `${trip.origin} → ${trip.dest}`;
   $("lblEta").textContent = trip.leg === "loaded" ? `CARGADO (${trip.axles} ejes)` : `VACÍO (${trip.axles} ejes)`;
-  $("lblStatus").textContent = "En ruta · GPS activo";
-
+  const inStandby = !!trip.arrivedAt;
+  $("lblStatus").textContent = inStandby ? "En destino · Standby" : "En ruta · GPS activo";
+  $("boxStandby").classList.toggle("hide", !inStandby);
+  if(inStandby){
+    $("btnArrive").textContent = "✅ En Standby en Destino";
+    $("lblStandbySince").textContent = "Llegada: " + new Date(trip.arrivedAt).toLocaleString("es-CO", {day:"2-digit", month:"short", hour:"2-digit", minute:"2-digit"});
+    startStandbyClock();
+  } else {
+    $("btnArrive").textContent = "📍 Llegada Registrada";
+  }
   const showPhase = (trip.mode === "empty_load" && trip.leg === "empty") || (trip.mode === "load_empty" && trip.leg === "loaded");
   $("btnPhase").classList.toggle("hide", !showPhase);
   if(showPhase){
@@ -849,7 +947,7 @@ function openPostExpense(){
   postTripId = last.id;
   openExpenseModal();
   $("expModalTitle").textContent = "Gasto Posterior al Viaje";
-  $("expCat").value = "lavado_interno";
+  $("expCat").value = "lavado";
   onExpCatChange();
 }
 
@@ -884,12 +982,15 @@ function openExpenseModal(expId){
 function onExpCatChange(){
   const c = $("expCat").value;
   const isTag = c === "peaje" && payType === "tag";
+  const optPhoto = isTag || c === "cargue" || c === "comision";
+  $("boxCargueTipo").classList.toggle("hide", c !== "cargue");
   $("boxPayType").classList.toggle("hide", c !== "peaje");
   $("boxFuelQty").classList.toggle("hide", c !== "acpm" && c !== "urea");
   if(c === "acpm") $("lblFuelQty").textContent = "Galones (ACPM)";
-  if(c === "urea") $("lblFuelQty").textContent = "Litros (Urea)";
+  if(c === "urea") $("lblFuelQty").textContent = "Litros / Galones (Urea)";
   $("boxExpVal").classList.toggle("hide", c === "novedad");
-  $("lblPhoto").textContent = isTag ? "Foto opcional (Peaje TAG)" : "Foto del recibo / soporte (Obligatoria)";
+  $("expNote").placeholder = c === "lavado" ? "Ej: Lavado general, Lavado interno + gamuzeado, Furgón..." : (c === "comision" ? "Ej: Nombre o alias del despachador" : "Ej: Estación, peaje o detalle");
+  $("lblPhoto").textContent = c === "comision" ? "Pantallazo de transferencia (Opcional)" : (optPhoto ? "Foto o soporte (Opcional)" : "Foto del recibo / soporte (Obligatoria)");
 }
 
 function setPayType(t){
@@ -916,10 +1017,13 @@ function previewExpPhoto(inp){
 function saveExpense(){
   const cat = $("expCat").value;
   const isTag = cat === "peaje" && payType === "tag";
-  const qty = Number($("expQty").value) || 0;
+  const optPhoto = isTag || cat === "cargue" || cat === "comision";
+  const qty = parseFloat(String($("expQty").value || "").replace(",", ".")) || 0;
   const val = cat === "novedad" ? 0 : (Number($("expVal").value) || 0);
-  const note = $("expNote").value.trim();
-  if(!isTag && !tempPhotoB64) return alert("La foto o soporte es obligatoria.");
+  const rawNote = $("expNote").value.trim();
+  const note = cat === "cargue" ? ($("expCargueTipo").value + (rawNote ? " · " + rawNote : "")) : rawNote;
+  if(!optPhoto && !tempPhotoB64) return alert("La foto o soporte es obligatoria.");
+
 
   const target = postTripId ? historyTrips.find(t => t.id === postTripId) : trip;
   if(!target) return;
@@ -935,7 +1039,8 @@ function saveExpense(){
     target.expenses.push({
       id: "EXP-" + Date.now(),
       cat, payType: cat === "peaje" ? payType : "cash",
-      qty, val, note, photo: tempPhotoB64, time: timeStr
+      qty, val, note, photo: tempPhotoB64, time: timeStr,
+      postClose: target !== trip
     });
   }
 
@@ -943,7 +1048,41 @@ function saveExpense(){
   editExpId = null;
   closeModal("modalExp");
   if(target === trip){ saveTrip(); renderActiveUI(); syncCloud(true); }
-  else { saveHistory(); renderPostTripBox(); syncHistoryCloud(target); }
+  else { saveHistory(); renderPostTripBox(); if(typeof renderOffice === "function") renderOffice(); syncHistoryCloud(target); }
+}
+
+let delvUnit = "kg";
+function setDelvUnit(u){
+  delvUnit = u;
+  $("btnDelvKg").classList.toggle("act", u === "kg");
+  $("btnDelvGal").classList.toggle("act", u === "gal");
+  $("lblDelvQty").textContent = u === "kg" ? "Cantidad entregada (kg)" : "Cantidad entregada (gal)";
+  $("lblDelvRate").textContent = u === "kg" ? "Tarifa liquidación ($/ton)" : "Tarifa liquidación ($/gal)";
+  updateFinishPreview();
+}
+
+function updateFinishPreview(){
+  const q = parseDec($("inpDelvQty")?.value);
+    const r = normRate(parseDec($("inpDelvRate")?.value), delvUnit);
+
+  const f = delvUnit === "kg" ? (q / 1000) * r : q * r;
+  if($("lblFinishFreightPrev")) $("lblFinishFreightPrev").textContent = "Flete a liquidar: " + fmtMoney(Math.round(f));
+}
+
+function askConfirmFinish(){
+  if(!trip) return;
+  if(trip.cargo){
+    const prevSrc = ($("imgCumPrev") && $("imgCumPrev").getAttribute("src")) || "";
+    const cumPhoto = tempCumplidoB64 || (prevSrc.startsWith("data:") ? prevSrc : "");
+    if(!cumPhoto) return alert("⚠️ Toma o adjunta primero la foto del cumplido.");
+  }
+  $("btnAskFinish").classList.add("hide");
+  $("boxConfirmFinish").classList.remove("hide");
+}
+
+function cancelConfirmFinish(){
+  $("boxConfirmFinish").classList.add("hide");
+  $("btnAskFinish").classList.remove("hide");
 }
 
 function initFinishTrip(){
@@ -952,10 +1091,14 @@ function initFinishTrip(){
   $("imgCumPrev").classList.add("hide");
   $("inpCumplidoCam").value = "";
   $("inpCumplidoGal").value = "";
+  $("boxConfirmFinish").classList.add("hide");
+  $("btnAskFinish").classList.remove("hide");
   if(trip.cargo){
     $("boxFinishCargo").classList.remove("hide");
-    $("lblDelivQty").textContent = trip.cargo.unit === "kg" ? "Cantidad entregada (kg)" : "Cantidad entregada (gal)";
-    $("inpDelivQty").value = trip.cargo.qty || "";
+    setDelvUnit(trip.cargo.unit || "kg");
+    $("inpDelvQty").value = "";
+    $("inpDelvRate").value = "";
+    updateFinishPreview();
   } else {
     $("boxFinishCargo").classList.add("hide");
   }
@@ -967,7 +1110,7 @@ function previewCumplido(inp){
     $("btnConfFinish").textContent = "⏳ Procesando cumplido...";
     compressImage(inp.files.at(0), b64 => {
       tempCumplidoB64 = b64;
-      $("btnConfFinish").textContent = "⏹ Confirmar y Cerrar Viaje";
+      $("btnConfFinish").textContent = "✅ Sí, Cerrar Viaje";
       if(b64.startsWith("data:")){
         $("imgCumPrev").src = b64;
         $("imgCumPrev").classList.remove("hide");
@@ -976,35 +1119,40 @@ function previewCumplido(inp){
   }
 }
 
+let isClosingTrip = false;
 async function confirmFinishTrip(){
-  if(!trip) return;
-  let delivQty = 0, delivTotal = 0;
+  if(!trip || isClosingTrip) return;
+  let delvQty = 0, delvTotal = 0;
   if(trip.cargo){
-    delivQty = Number($("inpDelivQty").value) || trip.cargo.qty || 0;
+    delvQty = parseDec($("inpDelvQty").value) || trip.cargo.qty || 0;
+        const delvRate = normRate(parseDec($("inpDelvRate").value), delvUnit) || trip.cargo.rate || 0;
+
     const prevSrc = ($("imgCumPrev") && $("imgCumPrev").getAttribute("src")) || "";
     const cumPhoto = tempCumplidoB64 || (prevSrc.startsWith("data:") ? prevSrc : "");
-    if(!cumPhoto){
-      const lbl = $("lblDelivQty");
-      if(lbl) lbl.innerHTML = "<span style='color:#ff5252'>⚠️ Toma primero la foto del cumplido abajo</span>";
-      return;
-    }
-    delivTotal = Math.round((trip.cargo.unit === "kg" ? delivQty / 1000 : delivQty) * (trip.cargo.rate || 0));
+    if(!cumPhoto) return alert("⚠️ Toma o adjunta primero la foto del cumplido.");
+    delvTotal = Math.round((delvUnit === "kg" ? delvQty / 1000 : delvQty) * delvRate);
+    const sameUnit = (trip.cargo.unit === delvUnit);
     trip.fulfillment = {
-      delivQty,
-      diffQty: Number((delivQty - (trip.cargo.qty || 0)).toFixed(2)),
-      delivTotal,
+      unit: delvUnit,
+      delvQty,
+      delvRate,
+      diffQty: sameUnit ? Number((delvQty - (trip.cargo.qty || 0)).toFixed(2)) : null,
+      delvTotal,
       photo: cumPhoto
     };
   }
 
-
-    try{
+  isClosingTrip = true;
+  if($("btnConfFinish")) $("btnConfFinish").disabled = true;
+  try{
+    if(standbyInt) clearInterval(standbyInt);
     trip.closedAt = Date.now();
+    if(trip.arrivedAt) trip.standbyMs = Math.max(0, trip.closedAt - trip.arrivedAt);
     if(watchId){ navigator.geolocation.clearWatch(watchId); watchId = null; }
 
-    const freightBase = trip.fulfillment ? trip.fulfillment.delivTotal : (trip.cargo ? trip.cargo.total : 0);
+    const freightBase = trip.fulfillment ? trip.fulfillment.delvTotal : (trip.cargo ? trip.cargo.total : 0);
     if(freightBase > 0){
-      if(!wallet || typeof wallet !== "object") wallet = { pct: 15, earned: [], payments: [] };
+      if(!wallet || typeof wallet !== "object") wallet = {pct: 15, earned: [], payments: []};
       if(!Array.isArray(wallet.earned)) wallet.earned = [];
       if(!Array.isArray(wallet.payments)) wallet.payments = [];
       const pctVal = Number(wallet.pct) || 15;
@@ -1039,7 +1187,12 @@ async function confirmFinishTrip(){
     deleteActiveCloud(finished.id);
   }catch(err){
     alert("Error al cerrar: " + err.message);
+  }finally{
+    isClosingTrip = false;
+    if($("btnConfFinish")) $("btnConfFinish").disabled = false;
   }
+}
+
 }
 
 
@@ -1177,6 +1330,15 @@ function changeOfficePin(){
   alert("PIN de Oficina actualizado.");
 }
 
+function fmtMoney(n){ return fmtCOP(n); }
+function fmtDur(ms){
+  const s = Math.floor((ms || 0) / 1000);
+  if(s <= 0) return "0 min";
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  return h > 0 ? `${h}h ${m}m` : `${m} min`;
+}
+
 async function renderOffice(){
   const pl = $("selOffPlate").value || "ALL";
   const mo = $("selOffMonth").value || "";
@@ -1200,14 +1362,14 @@ async function renderOffice(){
   list = list.filter(t => {
     const okPl = pl === "ALL" || t.plate === pl;
     const d = new Date(t.startedAt || Date.now());
-    const ym = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`;
+    const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
     const okMo = !mo || ym === mo;
     return okPl && okMo;
-  }).sort((a,b) => (b.startedAt||0) - (a.startedAt||0));
+  }).sort((a, b) => (b.startedAt || 0) - (a.startedAt || 0));
 
   let totFreight = 0, totCashExp = 0, totTagExp = 0;
   list.forEach(t => {
-    const fr = t.fulfillment ? t.fulfillment.delivTotal : (t.cargo ? t.cargo.total : 0);
+    const fr = t.fulfillment ? t.fulfillment.delvTotal : (t.cargo ? t.cargo.total : 0);
     totFreight += fr;
     (t.expenses || new Array()).forEach(e => {
       if(e.payType === "tag") totTagExp += e.val;
@@ -1224,27 +1386,41 @@ async function renderOffice(){
   `;
 
   $("offTrips").innerHTML = list.length ? list.map(t => {
-    const fr = t.fulfillment ? t.fulfillment.delivTotal : (t.cargo ? t.cargo.total : 0);
-    const expTot = (t.expenses || new Array()).reduce((s,e) => s + e.val, 0);
+    const fr = t.fulfillment ? t.fulfillment.delvTotal : (t.cargo ? t.cargo.total : 0);
+    const expTot = (t.expenses || new Array()).reduce((s, e) => s + e.val, 0);
     const net = fr - expTot;
+    const fCargue = t.loadDate || "—";
+    const fSalida = t.startedAt ? new Date(t.startedAt).toLocaleDateString("es-CO") : "—";
+    const fDesc = t.closedAt ? new Date(t.closedAt).toLocaleDateString("es-CO") : "En curso";
+    const stbyTxt = t.standbyMs ? ` · Standby: ${fmtDur(t.standbyMs)}` : "";
     return `
-      <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-          <b>🚛 ${t.plate} · ${t.closedAt ? "Cerrado" : "En ruta"}</b>
+    <details class="card" style="padding:10px 12px">
+      <summary style="cursor:pointer;list-style:none">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <b>📁 ${t.plate} · ${t.origin} → ${t.dest}</b>
           <span class="pill gold">Neto: ${fmtCOP(net)}</span>
         </div>
-        <div style="font-size:12px;color:var(--mut);margin-bottom:6px">${t.origin} → ${t.dest} · Flete: ${fmtCOP(fr)} · Gastos: ${fmtCOP(expTot)}</div>
+        <div style="font-size:11px;color:var(--mut);margin-top:4px">
+          ${t.closedAt ? "✅ Cerrado" : "🚚 En ruta"} · Cargue: ${fCargue} · Salida: ${fSalida} · Descargue: ${fDesc}${stbyTxt}
+        </div>
+        <div style="font-size:12px;color:#cbd5e1;margin-top:4px">
+          Flete: <b>${fmtCOP(fr)}</b> · Anticipo: <b>${fmtCOP(t.adv || 0)}</b> · Gastos: <b>${fmtCOP(expTot)}</b>
+        </div>
+      </summary>
+      <div style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px">
         ${(t.expenses || new Array()).map(e => `
           <div class="rec">
-            <b>${CAT_LABELS[e.cat] || e.cat}</b> (${e.time}) · ${e.cat==="novedad"?"Reporte":fmtCOP(e.val)} ${e.note ? "· " + e.note : ""}
+            <b>${CAT_LABELS[e.cat] || e.cat}${e.payType === "tag" ? " (TAG)" : ""}${e.postClose ? " [Post-cierre]" : ""}</b> (${e.time}) · ${e.cat === "novedad" ? "Reporte" : fmtCOP(e.val)}${e.note ? " · " + e.note : ""}
             ${e.photo && e.photo.startsWith("data:") ? `<img src="${e.photo}" alt="soporte"/>` : ""}
           </div>
-        `).join("")}
-        ${t.fulfillment && t.fulfillment.photo && t.fulfillment.photo.startsWith("data:") ? `<div class="rec"><b style="color:var(--gold)">📦 Cumplido Final (${t.fulfillment.delivQty})</b><img src="${t.fulfillment.photo}" alt="cumplido"/></div>` : ""}
+        `).join("") || `<div style="font-size:12px;color:var(--mut)">Sin gastos registrados en esta carpeta</div>`}
+        ${t.fulfillment && t.fulfillment.photo && t.fulfillment.photo.startsWith("data:") ? `<div class="rec"><b style="color:var(--gold)">📦 Cumplido Final (${t.fulfillment.delvQty} ${t.fulfillment.unit || ""})</b><img src="${t.fulfillment.photo}" alt="cumplido"/></div>` : ""}
       </div>
+    </details>
     `;
   }).join("") : `<div class="card" style="text-align:center;color:var(--mut)">Sin viajes registrados en este filtro.</div>`;
 }
+
 
 async function openAdmin(){
   let mk = localStorage.getItem("rp2_master_key") || "2026";
@@ -1283,13 +1459,12 @@ function addCompanyLicense(){
 function renderCompanies(){
   const list = JSON.parse(localStorage.getItem("rp2_companies") || "null") || new Array();
   $("admCompanies").innerHTML = list.map(c => `<div class="rec"><b>${c.name}</b> (${c.id}) · <span style="color:#4ade80">Activa</span></div>`).join("") || `<div style="font-size:12px;color:var(--mut)">Sin empresas adicionales aún.</div>`;
-}
-
 async function initClientView(token){
   $("viewDriver").classList.add("hide");
   $("viewOffice").classList.add("hide");
   $("viewAdmin").classList.add("hide");
   $("viewClient").classList.remove("hide");
+  let routeDrawn = false;
   const poll = async () => {
     try{
       const r = await fetch(`${FB_URL}/active_trips/${token}.json`);
@@ -1299,19 +1474,43 @@ async function initClientView(token){
         $("cliClosed").classList.remove("hide");
         return;
       }
-      $("cliPlate").textContent = d.plate || "—";
-      $("cliDist").textContent = Math.max(d.estKm||0, Math.round(d.gpsKm||0)) + " km";
+      $("cliPlate").textContent = d.plate || "AAA-000";
+      $("cliDist").textContent = Math.max(d.estKm || 0, Math.round(d.gpsKm || 0)) + " km";
       $("cliRoute").textContent = `${d.origin} → ${d.dest}`;
       const news = (d.expenses || new Array()).filter(e => e.cat === "novedad");
       $("cliNews").innerHTML = news.map(n => `<div class="rec">⚠️ <b>${n.time}</b>: ${n.note || "Novedad en vía"}</div>`).join("");
       if(d.lat && d.lon && window.L){
         if(!clientMap){
           clientMap = L.map("mapClient").setView([d.lat, d.lon], 13);
-          L.tileLayer(H + "{s}.tile.openstreetmap.org/{z}/{x}/{y}.png").addTo(clientMap);
-          clientMarker = L.marker([d.lat, d.lon]).addTo(clientMap);
+          L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 18}).addTo(clientMap);
+          clientMarker = L.marker([d.lat, d.lon]).addTo(clientMap).bindPopup(`🚛 ${d.plate || "Camión"} · En ruta`);
+          setTimeout(() => clientMap.invalidateSize(), 250);
         } else {
           clientMap.setView([d.lat, d.lon]);
           clientMarker.setLatLng([d.lat, d.lon]);
+        }
+        if(!routeDrawn && d.origin && d.dest && !d.origin.startsWith("Capturando")){
+          routeDrawn = true;
+          try{
+            const geoHost = "nominatim.openstreetmap.org";
+            const [g1, g2] = await Promise.all([
+              fetch("https://" + geoHost + "/search?format=json&limit=1&q=" + encodeURIComponent(d.origin + ", Colombia")).then(x => x.json()),
+              fetch("https://" + geoHost + "/search?format=json&limit=1&q=" + encodeURIComponent(d.dest + ", Colombia")).then(x => x.json())
+            ]);
+            if(g1?.[0] && g2?.[0]){
+              const oLat = Number(g1[0].lat), oLon = Number(g1[0].lon);
+              const dLat = Number(g2[0].lat), dLon = Number(g2[0].lon);
+              L.circleMarker([oLat, oLon], {radius:7, color:"#22c55e", fillOpacity:1}).addTo(clientMap).bindPopup("🟢 Origen: " + d.origin);
+              L.circleMarker([dLat, dLon], {radius:7, color:"#ef4444", fillOpacity:1}).addTo(clientMap).bindPopup("🔴 Destino: " + d.dest);
+              const osrmHost = "router.project-osrm.org";
+              const rt = await fetch("https://" + osrmHost + `/route/v1/driving/${oLon},${oLat};${dLon},${dLat}?overview=full&geometries=geojson`).then(x => x.json());
+              const coords = rt?.routes?.[0]?.geometry?.coordinates?.map(c => [c[1], c[0]]);
+              if(coords?.length){
+                const line = L.polyline(coords, {color:"#38bdf8", weight:5, opacity:0.85}).addTo(clientMap);
+                clientMap.fitBounds(line.getBounds(), {padding:[24,24]});
+              }
+            }
+          }catch(e){}
         }
       }
     }catch(e){}
@@ -1319,6 +1518,7 @@ async function initClientView(token){
   await poll();
   setInterval(poll, 15000);
 }
+
 </script>
 </body>
 </html>
