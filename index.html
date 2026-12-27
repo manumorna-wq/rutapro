@@ -432,13 +432,11 @@ const KEY_ACTIVE = "rp2_active_trip";
 const KEY_HISTORY = "rp2_history";
 const KEY_PIN = "rp2_office_pin";
 const KEY_WALLET = "rp2_driver_wallet";
-window.onerror = function(msg, src, line){
-  alert("Error en línea " + line + ": " + msg);
-};
 
 let plates = JSON.parse(localStorage.getItem(KEY_PLATES) || '[{"plate":"AAA-000","emptyAx":5,"loadAx":6}]');
 
-let curPlate = localStorage.getItem(KEY_CUR_PLATE) || plates.at(0).plate;
+let curPlate = localStorage.getItem(KEY_CUR_PLATE) || plates[0].plate;
+
 let trip = JSON.parse(localStorage.getItem(KEY_ACTIVE) || "null");
 let historyTrips = JSON.parse(localStorage.getItem(KEY_HISTORY) || "null") || new Array();
 let wallet = JSON.parse(localStorage.getItem(KEY_WALLET) || "null") || {pct:15, earned:new Array(), payments:new Array(), closed:new Array()};
@@ -1004,10 +1002,11 @@ function setPayType(t){
 }
 
 function previewExpPhoto(inp){
-  if(inp.files && inp.files.at(0)){
+  if(inp.files && inp.files[0]){
     $("btnSaveExp").textContent = "⏳ Procesando foto...";
-    compressImage(inp.files.at(0), b64 => {
+    compressImage(inp.files[0], b64 => {
       tempPhotoB64 = b64;
+
       $("btnSaveExp").textContent = "💾 Guardar Registro";
       if(b64.startsWith("data:")){
         $("imgExpPrev").src = b64;
@@ -1109,10 +1108,11 @@ function initFinishTrip(){
 }
 
 function previewCumplido(inp){
-  if(inp.files && inp.files.at(0)){
+  if(inp.files && inp.files[0]){
     $("btnConfFinish").textContent = "⏳ Procesando cumplido...";
-    compressImage(inp.files.at(0), b64 => {
+    compressImage(inp.files[0], b64 => {
       tempCumplidoB64 = b64;
+
       $("btnConfFinish").textContent = "✅ Sí, Cerrar Viaje";
       if(b64.startsWith("data:")){
         $("imgCumPrev").src = b64;
@@ -1143,7 +1143,7 @@ async function confirmFinishTrip(){
       delvTotal,
       photo: cumPhoto
     };
-  }
+ 
 
   isClosingTrip = true;
   if($("btnConfFinish")) $("btnConfFinish").disabled = true;
@@ -1521,7 +1521,7 @@ async function initClientView(token){
   await poll();
   setInterval(poll, 15000);
 }
-
+}
 </script>
 </body>
 </html>
