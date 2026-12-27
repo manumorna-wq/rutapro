@@ -432,6 +432,9 @@ const KEY_ACTIVE = "rp2_active_trip";
 const KEY_HISTORY = "rp2_history";
 const KEY_PIN = "rp2_office_pin";
 const KEY_WALLET = "rp2_driver_wallet";
+window.onerror = function(msg, src, line){
+  alert("Error en línea " + line + ": " + msg);
+};
 
 let plates = JSON.parse(localStorage.getItem(KEY_PLATES) || '[{"plate":"AAA-000","emptyAx":5,"loadAx":6}]');
 
