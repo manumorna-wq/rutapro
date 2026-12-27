@@ -1,0 +1,1324 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<meta name="theme-color" content="#0b0d12"/>
+<link rel="manifest" href="./manifest.json"/>
+<title>RutaPRO · Control de Carga</title>
+<style>
+  :root{--bg:#0b0d12;--card:#141821;--line:#262d3d;--txt:#f3f4f6;--mut:#9ca3af;--gold:#d4af37;--ok:#16a34a;--warn:#d97706;--bad:#dc2626;--info:#2563eb}
+  *{box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  body{margin:0;background:var(--bg);color:var(--txt);padding:12px 12px 95px}
+  .top{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:10px}
+  .brand{font-weight:800;font-size:18px;letter-spacing:.4px;user-select:none;cursor:pointer}.brand span{color:var(--gold)}
+  .pill{background:#1c2230;border:1px solid var(--line);color:var(--txt);padding:6px 10px;border-radius:10px;font-size:12px;font-weight:600;cursor:pointer}
+  .pill.gold{border-color:var(--gold);color:var(--gold)}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px;text-align:center}
+  .kpi small{display:block;color:var(--mut);font-size:11px;margin-bottom:2px}
+  .kpi b{font-size:14px}
+  .discreet{font-size:11px;color:var(--mut);display:flex;justify-content:space-between;padding:4px 6px;margin-bottom:8px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+  .card h3{margin:0 0 10px;font-size:13px;color:var(--gold);text-transform:uppercase;letter-spacing:.5px}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+  .fg{margin-bottom:8px}
+  label{display:block;font-size:11px;color:var(--mut);margin-bottom:4px}
+  input,select,textarea{width:100%;background:#0e121a;border:1px solid var(--line);color:var(--txt);padding:10px;border-radius:10px;font-size:14px;outline:none}
+  input:focus,select:focus{border-color:var(--gold)}
+  .btn{width:100%;border:none;border-radius:11px;padding:12px;font-weight:700;font-size:13px;cursor:pointer;color:#fff;background:var(--info)}
+  .btn.ok{background:var(--ok)}.btn.warn{background:var(--warn)}.btn.bad{background:var(--bad)}.btn.gold{background:var(--gold);color:#0b0d12}
+  .btn.sm{padding:7px 10px;font-size:12px;width:auto}
+  .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+  .seg button{background:#0e121a;border:1px solid var(--line);color:var(--mut);padding:9px;border-radius:9px;font-weight:600;font-size:13px;cursor:pointer}
+  .seg button.act{border-color:var(--gold);color:var(--gold);background:#1b1f2b}
+  .grp{border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px;background:#10141d}
+  .grp-hd{display:flex;justify-content:space-between;align-items:center}
+  .rec{border-top:1px solid var(--line);padding-top:8px;margin-top:8px;font-size:12px}
+  .rec img{width:100%;max-height:160px;object-fit:cover;border-radius:8px;margin-top:6px;border:1px solid var(--line)}
+  .toast{position:fixed;bottom:16px;left:12px;right:12px;background:#1e2536;border:1px solid var(--gold);padding:12px;border-radius:12px;z-index:999;display:none;box-shadow:0 8px 24px rgba(0,0,0,.6)}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;padding:14px;z-index:1000;overflow-y:auto}
+  .modal-box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;width:100%;max-width:440px;max-height:90vh;overflow-y:auto}
+  #mapClient{height:320px;border-radius:12px;border:1px solid var(--line);margin:10px 0}
+  .hide{display:none!important}
+  .foot{text-align:center;font-size:12px;color:var(--mut);margin-top:18px}
+  .foot a{color:var(--gold);text-decoration:none;font-weight:700}
+</style>
+</head>
+<body>
+
+<div id="viewClient" class="hide">
+  <div class="top">
+    <div class="brand">Ruta<span>PRO</span> · Rastreo en Vivo</div>
+    <span id="cliBadge" class="pill gold">En ruta</span>
+  </div>
+  <div class="card">
+    <div class="grid3">
+      <div class="kpi"><small>Placa</small><b id="cliPlate">—</b></div>
+      <div class="kpi"><small>Distancia</small><b id="cliDist">— km</b></div>
+      <div class="kpi"><small>ETA Carga</small><b id="cliEta">—</b></div>
+    </div>
+    <div id="mapClient"></div>
+    <div id="cliRoute" style="font-size:13px;color:var(--mut);margin-bottom:6px"></div>
+    <div id="cliNews" style="font-size:12px"></div>
+  </div>
+  <div id="cliClosed" class="card hide" style="text-align:center;border-color:var(--bad)">
+    <h3 style="color:var(--bad)">Enlace Finalizado</h3>
+    <p style="font-size:13px;color:var(--mut)">Este viaje ya fue entregado y cerrado. El rastreo en vivo se ha desconectado.</p>
+  </div>
+</div>
+
+<div id="viewDriver">
+  <div class="top">
+    <div class="brand" onclick="tapLogoMenu()">Ruta<span>PRO</span> · En Cabina</div>
+    <div style="display:flex;gap:6px">
+      <button class="pill" onclick="openModal('modalPlates')">🚛 <span id="lblPlate">Placa</span></button>
+      <button class="pill gold" onclick="openWallet()">💰 Mis Pagos</button>
+    </div>
+  </div>
+
+  <div class="grid3">
+    <div class="kpi"><small>Efectivo</small><b id="kpiCash">$ 0</b></div>
+    <div class="kpi"><small>TAG</small><b id="kpiTag">$ 0</b></div>
+    <div class="kpi"><small>Distancia</small><b id="kpiDist">0 km</b></div>
+  </div>
+
+  <div class="discreet">
+    <span id="lblStatus">Listo para iniciar</span>
+    <span id="lblStop">Parada actual: 0 min</span>
+  </div>
+
+  <div id="boxSetup" class="card">
+    <div class="row">
+      <div class="fg">
+        <label>Recorrido</label>
+        <select id="selMode" onchange="onModeChange()">
+          <option value="empty">Solo vacío</option>
+          <option value="loaded" selected>Cargado</option>
+          <option value="empty_load">Vacío + Carga</option>
+          <option value="load_empty">Carga + Vacío</option>
+        </select>
+      </div>
+      <div class="fg">
+        <label>Ejes ahora</label>
+        <select id="selAxles">
+          <option value="2">2 ejes</option>
+          <option value="3">3 ejes</option>
+          <option value="4">4 ejes</option>
+          <option value="5">5 ejes</option>
+          <option value="6" selected>6 ejes</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="fg">
+      <label>Origen (Auto-GPS al iniciar)</label>
+      <div style="display:flex;gap:6px">
+        <input id="inpOrigin" placeholder="Ej. Cúcuta, Norte de Santander"/>
+        <button class="btn sm" type="button" onclick="useMyLoc()">📍 GPS</button>
+      </div>
+    </div>
+
+    <div class="fg">
+      <label>Destino</label>
+      <div style="display:flex;gap:6px">
+        <input id="inpDest" placeholder="Ej. La Sevillana, Bogotá"/>
+        <button class="btn sm gold" type="button" onclick="calcRoute()">🧭 Km</button>
+      </div>
+    </div>
+
+    <div class="fg">
+      <label>Anticipo completo ($ COP)</label>
+      <input id="inpAdv" type="number" inputmode="numeric" placeholder="Ej. 2500000"/>
+    </div>
+
+    <div id="boxCargo" class="card" style="background:#0e121a;margin-top:8px">
+      <h3>📦 Producto y Carga</h3>
+      <div class="fg">
+        <label>Producto</label>
+        <input id="inpProd" maxlength="45" placeholder="Ej. RBD / Papa / ACPM"/>
+      </div>
+      <label>Medida</label>
+      <div class="seg">
+        <button type="button" id="btnUnitKg" class="act" onclick="setCargoUnit('kg')">Por Peso (kg)</button>
+        <button type="button" id="btnUnitGal" onclick="setCargoUnit('gal')">Por Galones (gal)</button>
+      </div>
+      <div class="row">
+        <div class="fg">
+          <label id="lblQty">Cantidad (kg)</label>
+          <input id="inpQty" type="number" inputmode="decimal" placeholder="Ej. 34530"/>
+        </div>
+        <div class="fg">
+          <label id="lblRate">Valor por tonelada ($/ton)</label>
+          <input id="inpRate" type="number" inputmode="numeric" placeholder="Ej. 190000"/>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn ok" onclick="startTrip()">▶ INICIAR VIAJE</button>
+  </div>
+
+  <div id="boxPostTrip" class="card hide" style="border-color:var(--gold)">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+      <div>
+        <b style="font-size:13px;color:var(--gold)">🧼 Último viaje cerrado</b>
+        <div id="lblLastClosed" style="font-size:12px;color:var(--mut)">—</div>
+      </div>
+      <button class="btn sm gold" onclick="openPostExpense()">+ Anexar gasto posterior</button>
+    </div>
+  </div>
+
+  <div id="boxActive" class="hide">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <b id="lblRouteTitle" style="font-size:13px">—</b>
+        <span id="lblEta" class="pill gold">En ruta</span>
+      </div>
+
+      <button id="btnPhase" class="btn warn hide" style="margin-bottom:8px" onclick="switchPhase()"></button>
+
+      <div class="row">
+        <button class="btn" onclick="openExpenseModal()">+ Registrar gasto o novedad</button>
+        <button id="btnCliLink" class="btn gold" onclick="shareClientLink()">🔗 Enlace Cliente</button>
+      </div>
+      <div class="row" style="margin-top:8px;margin-bottom:0">
+        <button id="btnArrive" class="btn" style="background:#334155" onclick="markArrived()">📍 Llegué al destino</button>
+        <button class="btn bad" onclick="initFinishTrip()">⏹ FINALIZAR VIAJE</button>
+      </div>
+    </div>
+
+    <div id="listGroups"></div>
+  </div>
+</div>
+<div id="viewOffice" class="hide">
+  <div class="top">
+    <div class="brand">Ruta<span>PRO</span> · Oficina</div>
+    <div style="display:flex;gap:6px">
+      <button class="pill" onclick="changeOfficePin()">🔑 PIN</button>
+      <button class="pill gold" onclick="location.href=location.pathname">En Cabina ⇄</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="row" style="margin-bottom:0">
+      <div class="fg" style="margin-bottom:0">
+        <label>Carpeta por Placa</label>
+        <select id="selOffPlate" onchange="renderOffice()"></select>
+      </div>
+      <div class="fg" style="margin-bottom:0">
+        <label>Mes</label>
+        <input id="selOffMonth" type="month" onchange="renderOffice()"/>
+      </div>
+    </div>
+  </div>
+  <div id="offSummary"></div>
+  <div id="offTrips"></div>
+</div>
+
+<div id="viewAdmin" class="hide">
+  <div class="top">
+    <div class="brand">Admin <span>RutaPRO</span> · Creador</div>
+    <button class="pill gold" onclick="closeAdmin()">Salir ✕</button>
+  </div>
+  <div class="card">
+    <h3>🔐 Clave Maestra (Firebase)</h3>
+    <button class="btn sm" onclick="changeMasterKey()">Cambiar Clave Maestra</button>
+  </div>
+  <div class="card">
+    <h3>🏢 Empresas / Licencias Activas</h3>
+    <div class="row">
+      <input id="admEmpName" placeholder="Nombre Empresa"/>
+      <input id="admEmpId" placeholder="ID único (ej. transnorte)"/>
+    </div>
+    <button class="btn ok" onclick="addCompanyLicense()">+ Activar Empresa</button>
+    <div id="admCompanies" style="margin-top:10px"></div>
+  </div>
+</div>
+
+<div class="foot">
+  <a href="https://wa.me" target="_blank">💬 Soporte y Sugerencias · WhatsApp RutaPRO</a>
+</div>
+
+<div id="toastAlert" class="toast">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+    <div style="font-size:13px">📍 Estuviste detenido unos minutos. ¿Pagaste peaje, combustible o hiciste algún registro?</div>
+    <button class="btn sm gold" onclick="hideToast();openExpenseModal()">+ Anotar</button>
+    <button class="pill" onclick="hideToast()">✕</button>
+  </div>
+</div>
+
+<div id="modalExp" class="modal">
+  <div class="modal-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <b id="expModalTitle" style="color:var(--gold)">Registrar Gasto o Novedad</b>
+      <button class="pill" onclick="closeModal('modalExp')">✕</button>
+    </div>
+    <div class="fg">
+      <label>Categoría</label>
+      <select id="expCat" onchange="onExpCatChange()">
+        <option value="acpm">Combustible · ACPM</option>
+        <option value="urea">Combustible · Urea</option>
+        <option value="peaje">Peaje</option>
+        <option value="parqueadero">Parqueadero</option>
+        <option value="bascula">Báscula</option>
+        <option value="standby">Standby (Espera)</option>
+        <option value="cargue">Cargue / Descargue</option>
+        <option value="mantenimiento">Mantenimiento</option>
+        <option value="lavado_interno">Lavado interno de tanque</option>
+        <option value="lavado_gamuzeado">Lavado interno + gamuzeado</option>
+        <option value="novedad">Novedad vial (Reporte)</option>
+      </select>
+    </div>
+    <div id="boxPayType" class="hide">
+      <label>Forma de pago</label>
+      <div class="seg">
+        <button type="button" id="btnPayCash" class="act" onclick="setPayType('cash')">Efectivo</button>
+        <button type="button" id="btnPayTag" onclick="setPayType('tag')">TAG (Aparte)</button>
+      </div>
+    </div>
+    <div id="boxFuelQty" class="fg">
+      <label id="lblFuelQty">Galones (ACPM)</label>
+      <input id="expQty" type="number" inputmode="decimal" placeholder="Ej. 45.5"/>
+    </div>
+    <div id="boxExpVal" class="fg">
+      <label id="lblExpVal">Valor ($ COP)</label>
+      <input id="expVal" type="number" inputmode="numeric" placeholder="0"/>
+    </div>
+    <div class="fg">
+      <label>Detalle / Nota</label>
+      <input id="expNote" placeholder="Ej. Estación, peaje o lavadero"/>
+    </div>
+    <div id="boxPhoto" class="fg">
+      <label id="lblPhoto">Foto del recibo / soporte (Obligatoria)</label>
+      <div class="row" style="margin-bottom:6px">
+        <button type="button" class="btn gold" onclick="openLiveCam('exp')">📷 Cámara</button>
+        <button type="button" class="btn" style="background:#1c2230;border:1px solid var(--line)" onclick="triggerFile('expPhotoGal')">🖼️ Galería</button>
+      </div>
+      <input id="expPhotoCam" type="file" accept="image/*" capture="environment" style="position:fixed;top:-100px;opacity:0" onchange="previewExpPhoto(this)"/>
+      <input id="expPhotoGal" type="file" accept="image/*,application/pdf" style="position:fixed;top:-100px;opacity:0" onchange="previewExpPhoto(this)"/>
+      <img id="imgExpPrev" class="hide" style="width:100%;max-height:140px;object-fit:cover;border-radius:8px;margin-top:6px"/>
+    </div>
+    <button id="btnSaveExp" class="btn ok" onclick="saveExpense()">💾 Guardar Registro</button>
+  </div>
+</div>
+
+<div id="modalFinish" class="modal">
+  <div class="modal-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <b style="color:var(--gold)">📦 Entrega y Cumplido Final</b>
+      <button class="pill" onclick="closeModal('modalFinish')">✕</button>
+    </div>
+    <div id="boxFinishCargo">
+      <div class="fg">
+        <label id="lblDelivQty">Cantidad entregada (kg)</label>
+        <input id="inpDelivQty" type="number" inputmode="decimal" placeholder="Ej. 34330"/>
+      </div>
+      <div class="fg">
+        <label>Foto obligatoria del cumplido / tiquete</label>
+        <div class="row" style="margin-bottom:6px">
+          <button type="button" class="btn gold" onclick="openLiveCam('cumplido')">📷 Cámara</button>
+          <button type="button" class="btn" style="background:#1c2230;border:1px solid var(--line)" onclick="triggerFile('inpCumplidoGal')">🖼️ Galería</button>
+        </div>
+        <input id="inpCumplidoCam" type="file" accept="image/*" capture="environment" style="position:fixed;top:-100px;opacity:0" onchange="previewCumplido(this)"/>
+        <input id="inpCumplidoGal" type="file" accept="image/*,application/pdf" style="position:fixed;top:-100px;opacity:0" onchange="previewCumplido(this)"/>
+        <img id="imgCumPrev" class="hide" style="width:100%;max-height:150px;object-fit:cover;border-radius:8px;margin-top:6px"/>
+      </div>
+    </div>
+    <button id="btnConfFinish" class="btn bad" onclick="confirmFinishTrip()">⏹ Confirmar y Cerrar Viaje</button>
+  </div>
+</div>
+
+<div id="modalPlates" class="modal">
+  <div class="modal-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <b style="color:var(--gold)">🚛 Vehículos / Placas</b>
+      <button class="pill" onclick="closeModal('modalPlates')">✕</button>
+    </div>
+    <div id="platesList" style="margin-bottom:10px"></div>
+    <div class="card" style="background:#0e121a;margin-bottom:0">
+      <div class="fg"><label>Nueva Placa</label><input id="newPlate" placeholder="Ej. LPM860" style="text-transform:uppercase"/></div>
+      <div class="row">
+        <div class="fg"><label>Ejes en vacío</label><select id="newAxEmpty"><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5" selected>5</option></select></div>
+        <div class="fg"><label>Ejes cargado</label><select id="newAxLoad"><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6" selected>6</option></select></div>
+      </div>
+      <button class="btn gold" onclick="addPlate()">+ Guardar y Seleccionar Placa</button>
+    </div>
+  </div>
+</div>
+
+<div id="modalWallet" class="modal">
+  <div class="modal-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <b style="color:var(--gold)">💰 Mis Pagos (Privado En Cabina)</b>
+      <button class="pill" onclick="closeModal('modalWallet')">✕</button>
+    </div>
+    <div class="fg">
+      <label>Mi % habitual sobre el flete (calcula automático cada viaje)</label>
+      <div style="display:flex;gap:6px">
+        <input id="inpDriverPct" type="number" inputmode="decimal" placeholder="Ej. 15"/>
+        <button class="btn sm gold" onclick="saveDriverPct()">Guardar %</button>
+      </div>
+    </div>
+    <div class="grid3">
+      <div class="kpi"><small>Ganado Mes</small><b id="walEarned">$ 0</b></div>
+      <div class="kpi"><small>Abonado</small><b id="walPaid">$ 0</b></div>
+      <div class="kpi"><small>Me Deben</small><b id="walDue" style="color:var(--gold)">$ 0</b></div>
+    </div>
+    <div class="row">
+      <button class="btn ok sm" onclick="addDriverPayment()">+ Registrar Abono</button>
+      <button class="btn warn sm" onclick="closeDriverMonth()">📅 Cierre de Mes</button>
+    </div>
+    <div id="walHistory" style="margin-top:8px"></div>
+  </div>
+</div>
+
+<div id="modalCam" class="modal">
+  <div class="modal-box" style="text-align:center">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <b style="color:var(--gold)">📷 Cámara en Vivo</b>
+      <button class="pill" onclick="closeLiveCam()">✕</button>
+    </div>
+    <video id="vidCam" autoplay playsinline style="width:100%;max-height:320px;background:#000;border-radius:10px;border:1px solid var(--line)"></video>
+    <button type="button" class="btn ok" style="margin-top:10px" onclick="snapLiveCam()">📸 Capturar Foto</button>
+  </div>
+</div>
+<script>
+const H = "https://";
+const FB_URL = H + "rutapro-b601e-default-rtdb" + ".firebaseio.com";
+const KEY_PLATES = "rp2_plates";
+const KEY_CUR_PLATE = "rp2_cur_plate";
+const KEY_ACTIVE = "rp2_active_trip";
+const KEY_HISTORY = "rp2_history";
+const KEY_PIN = "rp2_office_pin";
+const KEY_WALLET = "rp2_driver_wallet";
+
+let plates = JSON.parse(localStorage.getItem(KEY_PLATES) || '[{"plate":"LPM860","emptyAx":5,"loadAx":6}]');
+let curPlate = localStorage.getItem(KEY_CUR_PLATE) || plates.at(0).plate;
+let trip = JSON.parse(localStorage.getItem(KEY_ACTIVE) || "null");
+let historyTrips = JSON.parse(localStorage.getItem(KEY_HISTORY) || "null") || new Array();
+let wallet = JSON.parse(localStorage.getItem(KEY_WALLET) || "null") || {pct:15, earned:new Array(), payments:new Array(), closed:new Array()};
+let cargoUnit = "kg";
+let payType = "cash";
+let editExpId = null;
+let postTripId = null;
+let tempPhotoB64 = "";
+let tempCumplidoB64 = "";
+let watchId = null;
+let stoppedSince = null;
+let alertedThisStop = false;
+let lastPos = null;
+let clientMap = null;
+let clientMarker = null;
+let logoTaps = 0;
+let logoTapTimer = null;
+let camStream = null;
+let camTarget = "exp";
+
+function $(id){ return document.getElementById(id); }
+function fmtCOP(n){ return "$ " + Math.round(Number(n)||0).toLocaleString("es-CO"); }
+function savePlates(){ localStorage.setItem(KEY_PLATES, JSON.stringify(plates)); }
+function saveTrip(){
+  if(trip) localStorage.setItem(KEY_ACTIVE, JSON.stringify(trip));
+  else localStorage.removeItem(KEY_ACTIVE);
+}
+function saveHistory(){
+  try{
+    localStorage.setItem(KEY_HISTORY, JSON.stringify(historyTrips));
+  }catch(e){
+    while(historyTrips.length > 3){
+      historyTrips.pop();
+      try{ localStorage.setItem(KEY_HISTORY, JSON.stringify(historyTrips)); return; }catch(err){}
+    }
+  }
+}
+
+function saveWallet(){ localStorage.setItem(KEY_WALLET, JSON.stringify(wallet)); }
+
+function loadLeafletAssets(){
+  const base = H + "unpkg" + ".com/leaflet@1.9.4/dist/leaflet";
+  const css = document.createElement("link");
+  css.rel = "stylesheet"; css.href = base + ".css";
+  document.head.appendChild(css);
+  const js = document.createElement("script");
+  js.src = base + ".js";
+  document.head.appendChild(js);
+}
+
+window.addEventListener("load", () => {
+  loadLeafletAssets();
+  if("serviceWorker" in navigator){ navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())); }
+  const params = new URLSearchParams(location.search);
+  const tk = params.get("token");
+  if(tk){ initClientView(tk); return; }
+  if(params.get("app") === "madre"){ openOffice(); return; }
+  renderPlatesUI();
+  if(trip){ resumeActiveTrip(); }
+  else { onModeChange(); renderPostTripBox(); }
+});
+
+function openModal(id){ $(id).style.display = "flex"; }
+function closeModal(id){ $(id).style.display = "none"; }
+function hideToast(){ $("toastAlert").style.display = "none"; }
+
+function triggerFile(id){
+  const el = $(id);
+  if(el){ el.value = ""; el.click(); }
+}
+
+async function openLiveCam(target){
+  camTarget = target;
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    return triggerFile(target === "exp" ? "expPhotoCam" : "inpCumplidoCam");
+  }
+  try{
+    camStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}}, audio:false});
+    $("vidCam").srcObject = camStream;
+    openModal("modalCam");
+  }catch(e){
+    triggerFile(target === "exp" ? "expPhotoCam" : "inpCumplidoCam");
+  }
+}
+
+function closeLiveCam(){
+  if(camStream){ camStream.getTracks().forEach(t => t.stop()); camStream = null; }
+  closeModal("modalCam");
+}
+
+function snapLiveCam(){
+  const v = $("vidCam");
+  if(!v || !v.videoWidth) return;
+  const c = document.createElement("canvas");
+  const max = 520;
+  let w = v.videoWidth, h = v.videoHeight;
+  if(w > max){ h = Math.round(h * max / w); w = max; }
+  c.width = w; c.height = h;
+  c.getContext("2d").drawImage(v, 0, 0, w, h);
+  const b64 = c.toDataURL("image/jpeg", 0.45);
+  closeLiveCam();
+  if(camTarget === "exp"){
+    tempPhotoB64 = b64;
+    $("imgExpPrev").src = b64;
+    $("imgExpPrev").classList.remove("hide");
+  } else {
+    tempCumplidoB64 = b64;
+    $("imgCumPrev").src = b64;
+    $("imgCumPrev").classList.remove("hide");
+  }
+}
+
+
+function renderPlatesUI(){
+  $("lblPlate").textContent = curPlate;
+  const pObj = plates.find(p => p.plate === curPlate) || plates.at(0);
+  if(pObj && !trip){
+    const m = $("selMode").value;
+    $("selAxles").value = (m === "empty" || m === "empty_load") ? pObj.emptyAx : pObj.loadAx;
+  }
+  $("platesList").innerHTML = plates.map(p => `
+    <div class="grp" style="display:flex;justify-content:space-between;align-items:center">
+      <div><b>${p.plate}</b> <small style="color:var(--mut)">(${p.emptyAx} ejes vacío / ${p.loadAx} ejes cargado)</small></div>
+      <button class="btn sm ${p.plate===curPlate?'ok':''}" onclick="selectPlate('${p.plate}')">${p.plate===curPlate?'Activa':'Usar'}</button>
+    </div>
+  `).join("");
+}
+
+function selectPlate(pl){
+  curPlate = pl;
+  localStorage.setItem(KEY_CUR_PLATE, curPlate);
+  renderPlatesUI();
+  closeModal("modalPlates");
+}
+
+function addPlate(){
+  const pl = $("newPlate").value.trim().toUpperCase().replace(/[^A-Z0-9]/g,"");
+  if(pl.length < 5) return alert("Ingresa una placa válida.");
+  const emptyAx = Number($("newAxEmpty").value);
+  const loadAx = Number($("newAxLoad").value);
+  const idx = plates.findIndex(p => p.plate === pl);
+  if(idx >= 0) plates.splice(idx, 1, {plate:pl, emptyAx, loadAx});
+  else plates.push({plate:pl, emptyAx, loadAx});
+  savePlates();
+  $("newPlate").value = "";
+  selectPlate(pl);
+}
+
+function onModeChange(){
+  const m = $("selMode").value;
+  const pObj = plates.find(p => p.plate === curPlate) || {emptyAx:5, loadAx:6};
+  const startsLoaded = (m === "loaded" || m === "load_empty");
+  $("selAxles").value = startsLoaded ? pObj.loadAx : pObj.emptyAx;
+  $("boxCargo").classList.toggle("hide", !startsLoaded);
+}
+
+function setCargoUnit(u){
+  cargoUnit = u;
+  $("btnUnitKg").classList.toggle("act", u === "kg");
+  $("btnUnitGal").classList.toggle("act", u === "gal");
+  $("lblQty").textContent = u === "kg" ? "Cantidad (kg)" : "Cantidad (galones)";
+  $("lblRate").textContent = u === "kg" ? "Valor por tonelada ($/ton)" : "Valor por galón ($/gal)";
+}
+
+function useMyLoc(){
+  if(!navigator.geolocation) return alert("GPS no disponible en este equipo.");
+  $("lblStatus").textContent = "Buscando satélite GPS...";
+  navigator.geolocation.getCurrentPosition(async pos => {
+    const {latitude:lat, longitude:lon} = pos.coords;
+    lastPos = {lat, lon};
+    $("inpOrigin").dataset.lat = lat;
+    $("inpOrigin").dataset.lon = lon;
+    try{
+      const r = await fetch(`${H}nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`);
+      const d = await r.json();
+      const a = d.address || {};
+      const city = a.city || a.town || a.village || a.municipality || "";
+      const state = a.state || "";
+      $("inpOrigin").value = city ? `${city}${state ? ", " + state : ""}` : `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+    }catch(e){
+      $("inpOrigin").value = `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+    }
+    $("lblStatus").textContent = "Ubicación GPS fijada";
+  }, () => alert("Activa el GPS de tu teléfono para capturar la ubicación."), {enableHighAccuracy:true, timeout:8000});
+}
+
+async function geoSearch(q){
+  const r = await fetch(`${H}nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=co&q=${encodeURIComponent(q)}`);
+  const d = await r.json();
+  return d && d.at(0) ? {lat:Number(d.at(0).lat), lon:Number(d.at(0).lon)} : null;
+}
+
+async function calcRoute(){
+  const orig = $("inpOrigin").value.trim();
+  const dest = $("inpDest").value.trim();
+  if(!orig || !dest) return alert("Escribe origen y destino primero.");
+  $("lblStatus").textContent = "Calculando ruta...";
+  try{
+    let p1 = $("inpOrigin").dataset.lat ? {lat:Number($("inpOrigin").dataset.lat), lon:Number($("inpOrigin").dataset.lon)} : await geoSearch(orig);
+    let p2 = await geoSearch(dest);
+    if(!p1 || !p2){ $("lblStatus").textContent = "Listo para iniciar"; return alert("No se encontró una de las ubicaciones. Igual puedes iniciar el viaje."); }
+    const r = await fetch(`${H}router.project-osrm.org/route/v1/driving/${p1.lon},${p1.lat};${p2.lon},${p2.lat}?overview=false`);
+    const d = await r.json();
+    if(d.routes && d.routes.at(0)){
+      const km = Math.round(d.routes.at(0).distance / 1000);
+      $("kpiDist").dataset.km = km;
+      $("kpiDist").textContent = km + " km";
+    }
+  }catch(e){}
+  $("lblStatus").textContent = "Listo para iniciar";
+}
+
+function haversineKm(lat1, lon1, lat2, lon2){
+  const R = 6371, dLat = (lat2-lat1)*Math.PI/180, dLon = (lon2-lon1)*Math.PI/180;
+  const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+function compressImage(file, cb){
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const raw = ev.target.result;
+    const img = new Image();
+    img.onload = () => {
+      try{
+        const c = document.createElement("canvas");
+        const max = 520;
+        let w = img.width, h = img.height;
+        if(w > max){ h = Math.round(h * max / w); w = max; }
+        c.width = w; c.height = h;
+        c.getContext("2d").drawImage(img, 0, 0, w, h);
+        cb(c.toDataURL("image/jpeg", 0.45));
+      }catch(e){
+        cb(raw);
+      }
+    };
+    img.onerror = () => cb(raw);
+    img.src = raw;
+  };
+  reader.onerror = () => cb("PHOTO_OK");
+  reader.readAsDataURL(file);
+}
+
+
+async function startTrip(){
+  const mode = $("selMode").value;
+  const ax = Number($("selAxles").value) || 5;
+  let orig = $("inpOrigin").value.trim();
+  const dest = $("inpDest").value.trim();
+  const adv = Number($("inpAdv").value) || 0;
+  if(!dest) return alert("Escribe el destino del viaje.");
+
+  const estKm = Number($("kpiDist").dataset.km) || 0;
+  const pObj = plates.find(p => p.plate === curPlate) || {plate:curPlate, emptyAx:5, loadAx:6};
+  const startsLoaded = (mode === "loaded" || mode === "load_empty");
+  const prod = startsLoaded ? ($("inpProd")?.value.trim() || "") : "";
+  const cQty = startsLoaded ? (Number($("inpQty")?.value) || 0) : 0;
+  const cRate = startsLoaded ? (Number($("inpRate")?.value) || 0) : 0;
+  const cTotal = cQty > 0 ? Math.round((cargoUnit === "kg" ? cQty / 1000 : cQty) * cRate) : 0;
+
+  trip = {
+    id: "TRIP-" + Date.now(),
+    plate: curPlate,
+    emptyAx: pObj.emptyAx,
+    loadAx: pObj.loadAx,
+    mode,
+    leg: startsLoaded ? "loaded" : "empty",
+    axles: ax,
+    origin: orig || "Capturando GPS...",
+    dest,
+    adv,
+    estKm,
+    gpsKm: 0,
+    startedAt: Date.now(),
+    legStartedAt: Date.now(),
+    stoppedMs: 0,
+    lat: Number($("inpOrigin").dataset.lat) || null,
+    lon: Number($("inpOrigin").dataset.lon) || null,
+    expenses: new Array(),
+    cargo: startsLoaded ? {prod, unit: cargoUnit, qty: cQty, rate: cRate, total: cTotal} : null,
+    fulfillment: null
+  };
+
+  saveTrip();
+  resumeActiveTrip();
+
+  if(navigator.geolocation){
+    navigator.geolocation.getCurrentPosition(async pos => {
+      const {latitude:lat, longitude:lon} = pos.coords;
+      trip.lat = lat; trip.lon = lon;
+      lastPos = {lat, lon};
+      if(!orig){
+        try{
+          const r = await fetch(`${H}nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`);
+          const d = await r.json();
+          const a = d.address || {};
+          const city = a.city || a.town || a.village || a.municipality || "";
+          const state = a.state || "";
+          trip.origin = city ? `${city}${state ? ", " + state : ""}` : `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+        }catch(e){
+          trip.origin = `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+        }
+        saveTrip();
+        renderActiveUI();
+      }
+      syncCloud(true);
+    }, () => {}, {enableHighAccuracy:true, timeout:8000});
+  }
+  syncCloud(true);
+}
+
+function resumeActiveTrip(){
+  renderActiveUI();
+  startGPS();
+}
+
+function startGPS(){
+  if(!navigator.geolocation || !trip) return;
+  if(watchId) navigator.geolocation.clearWatch(watchId);
+  watchId = navigator.geolocation.watchPosition(pos => {
+    const {latitude:lat, longitude:lon, speed} = pos.coords;
+    if(lastPos){
+      const d = haversineKm(lastPos.lat, lastPos.lon, lat, lon);
+      if(d > 0.015 && d < 5) trip.gpsKm = Number((trip.gpsKm + d).toFixed(3));
+    }
+    lastPos = {lat, lon};
+    trip.lat = lat;
+    trip.lon = lon;
+    const spd = (speed || 0) * 3.6;
+    if(spd < 4){
+      if(!stoppedSince) stoppedSince = Date.now();
+      const stopMins = Math.floor((Date.now() - stoppedSince) / 60000);
+      $("lblStop").textContent = `Parada actual: ${stopMins} min`;
+      if(stopMins >= 6 && !alertedThisStop){
+        alertedThisStop = true;
+        $("toastAlert").style.display = "block";
+      }
+    } else {
+      stoppedSince = null;
+      alertedThisStop = false;
+      $("lblStop").textContent = "En movimiento";
+    }
+    saveTrip();
+    $("kpiDist").textContent = Math.max(trip.estKm, Math.round(trip.gpsKm)) + " km";
+    syncCloud(false);
+  }, () => {}, {enableHighAccuracy:true, maximumAge:5000});
+}
+
+function switchPhase(){
+  if(!trip) return;
+  if(trip.leg === "empty"){
+    const prod = prompt("Producto cargado (opcional):", "") || "";
+    const qty = Number(prompt("Cantidad cargada (kg o gal):", "0")) || 0;
+    const rate = Number(prompt("Valor por tonelada o galón ($):", "0")) || 0;
+    const unit = confirm("¿Es por PESO (kg/ton)? Toca Aceptar para Peso o Cancelar para Galones.") ? "kg" : "gal";
+    const total = qty > 0 ? Math.round((unit === "kg" ? qty / 1000 : qty) * rate) : 0;
+    trip.leg = "loaded";
+    trip.axles = trip.loadAx;
+    trip.cargo = {prod, unit, qty, rate, total};
+  } else {
+    trip.leg = "empty";
+    trip.axles = trip.emptyAx;
+  }
+  saveTrip();
+  renderActiveUI();
+  syncCloud(true);
+}
+
+function markArrived(){
+  if(!trip) return;
+  trip.arrivedAt = Date.now();
+  saveTrip();
+  $("btnArrive").textContent = "✅ Llegada registrada";
+  syncCloud(true);
+}
+
+function shareClientLink(){
+  if(!trip) return;
+  const url = `${location.origin}${location.pathname}?token=${trip.id}`;
+  if(navigator.share) navigator.share({title:`RutaPRO · ${trip.plate}`, text:`Rastreo en vivo placa ${trip.plate} (${trip.origin} → ${trip.dest})`, url});
+  else { navigator.clipboard?.writeText(url); alert("Enlace copiado:\n" + url); }
+}
+
+const CAT_LABELS = {
+  acpm:"Combustible · ACPM", urea:"Combustible · Urea", peaje:"Peaje",
+  parqueadero:"Parqueadero", bascula:"Báscula", standby:"Standby (Espera)",
+  cargue:"Cargue / Descargue", mantenimiento:"Mantenimiento",
+  lavado_interno:"Lavado interno de tanque", lavado_gamuzeado:"Lavado interno + gamuzeado",
+  novedad:"Novedad vial"
+};
+
+function renderActiveUI(){
+  if(!trip){
+    $("boxSetup").classList.remove("hide");
+    $("boxActive").classList.add("hide");
+    $("lblStatus").textContent = "Listo para iniciar";
+    renderPostTripBox();
+    return;
+  }
+  $("boxSetup").classList.add("hide");
+  $("boxPostTrip").classList.add("hide");
+  $("boxActive").classList.remove("hide");
+  $("lblRouteTitle").textContent = `${trip.origin} → ${trip.dest}`;
+  $("lblEta").textContent = trip.leg === "loaded" ? `CARGADO (${trip.axles} ejes)` : `VACÍO (${trip.axles} ejes)`;
+  $("lblStatus").textContent = "En ruta · GPS activo";
+
+  const showPhase = (trip.mode === "empty_load" && trip.leg === "empty") || (trip.mode === "load_empty" && trip.leg === "loaded");
+  $("btnPhase").classList.toggle("hide", !showPhase);
+  if(showPhase){
+    $("btnPhase").textContent = trip.leg === "empty" ? "📦 Ya cargué · Cambiar a Cargado" : "🚚 Ya descargué · Seguir Vacío";
+  }
+  $("btnCliLink").classList.toggle("hide", trip.leg !== "loaded");
+
+  let cashSpent = 0, tagSpent = 0;
+  trip.expenses.forEach(e => {
+    if(e.payType === "tag") tagSpent += e.val;
+    else cashSpent += e.val;
+  });
+  $("kpiCash").textContent = fmtCOP(trip.adv - cashSpent);
+  $("kpiTag").textContent = fmtCOP(tagSpent);
+  $("kpiDist").textContent = Math.max(trip.estKm, Math.round(trip.gpsKm)) + " km";
+
+  const list = $("listGroups");
+  if(!trip.expenses.length){
+    list.innerHTML = `<div class="card" style="text-align:center;color:var(--mut);font-size:13px">Sin registros aún. Toca <b>+ Registrar gasto o novedad</b>.</div>`;
+  } else {
+    list.innerHTML = trip.expenses.slice().reverse().map(e => `
+      <div class="grp">
+        <div class="grp-hd">
+          <div>
+            <b>${CAT_LABELS[e.cat] || e.cat} ${e.payType==="tag"?"(TAG)":""}</b>
+            <div style="font-size:11px;color:var(--mut)">${e.time} · ${e.qty ? e.qty + (e.cat==="urea"?" L":" gal") + " · " : ""}${e.note || ""}</div>
+          </div>
+          <div style="text-align:right">
+            <b style="color:${e.cat==="novedad"?"#f59e0b":"#38bdf8"}">${e.cat==="novedad"?"Reporte":fmtCOP(e.val)}</b><br/>
+            <button class="pill" style="padding:3px 8px;font-size:11px;margin-top:4px" onclick="openExpenseModal('${e.id}')">Editar</button>
+          </div>
+        </div>
+      </div>
+    `).join("");
+  }
+}
+
+function renderPostTripBox(){
+  const last = historyTrips.at(0);
+  if(!last || trip){ $("boxPostTrip").classList.add("hide"); return; }
+  $("boxPostTrip").classList.remove("hide");
+  $("lblLastClosed").textContent = `${last.plate} · ${last.origin} → ${last.dest}`;
+}
+
+function openPostExpense(){
+  const last = historyTrips.at(0);
+  if(!last) return;
+  postTripId = last.id;
+  openExpenseModal();
+  $("expModalTitle").textContent = "Gasto Posterior al Viaje";
+  $("expCat").value = "lavado_interno";
+  onExpCatChange();
+}
+
+function openExpenseModal(expId){
+  editExpId = expId || null;
+  if(!expId) postTripId = postTripId || null;
+  tempPhotoB64 = "";
+  $("imgExpPrev").classList.add("hide");
+  $("expPhotoCam").value = "";
+  $("expPhotoGal").value = "";
+  const target = postTripId ? historyTrips.find(t => t.id === postTripId) : trip;
+  if(editExpId && target){
+    const ex = target.expenses.find(x => x.id === editExpId);
+    $("expModalTitle").textContent = "Editar Registro";
+    $("expCat").value = ex.cat;
+    onExpCatChange();
+    setPayType(ex.payType || "cash");
+    $("expQty").value = ex.qty || "";
+    $("expVal").value = ex.val || "";
+    $("expNote").value = ex.note || "";
+    if(ex.photo){ tempPhotoB64 = ex.photo; $("imgExpPrev").src = ex.photo; $("imgExpPrev").classList.remove("hide"); }
+  } else {
+    $("expModalTitle").textContent = "Registrar Gasto o Novedad";
+    $("expCat").value = "peaje";
+    onExpCatChange();
+    setPayType("cash");
+    $("expQty").value = ""; $("expVal").value = ""; $("expNote").value = "";
+  }
+  openModal("modalExp");
+}
+
+function onExpCatChange(){
+  const c = $("expCat").value;
+  const isTag = c === "peaje" && payType === "tag";
+  $("boxPayType").classList.toggle("hide", c !== "peaje");
+  $("boxFuelQty").classList.toggle("hide", c !== "acpm" && c !== "urea");
+  if(c === "acpm") $("lblFuelQty").textContent = "Galones (ACPM)";
+  if(c === "urea") $("lblFuelQty").textContent = "Litros (Urea)";
+  $("boxExpVal").classList.toggle("hide", c === "novedad");
+  $("lblPhoto").textContent = isTag ? "Foto opcional (Peaje TAG)" : "Foto del recibo / soporte (Obligatoria)";
+}
+
+function setPayType(t){
+  payType = t;
+  $("btnPayCash").classList.toggle("act", t === "cash");
+  $("btnPayTag").classList.toggle("act", t === "tag");
+  onExpCatChange();
+}
+
+function previewExpPhoto(inp){
+  if(inp.files && inp.files.at(0)){
+    $("btnSaveExp").textContent = "⏳ Procesando foto...";
+    compressImage(inp.files.at(0), b64 => {
+      tempPhotoB64 = b64;
+      $("btnSaveExp").textContent = "💾 Guardar Registro";
+      if(b64.startsWith("data:")){
+        $("imgExpPrev").src = b64;
+        $("imgExpPrev").classList.remove("hide");
+      }
+    });
+  }
+}
+
+function saveExpense(){
+  const cat = $("expCat").value;
+  const isTag = cat === "peaje" && payType === "tag";
+  const qty = Number($("expQty").value) || 0;
+  const val = cat === "novedad" ? 0 : (Number($("expVal").value) || 0);
+  const note = $("expNote").value.trim();
+  if(!isTag && !tempPhotoB64) return alert("La foto o soporte es obligatoria.");
+
+  const target = postTripId ? historyTrips.find(t => t.id === postTripId) : trip;
+  if(!target) return;
+  const timeStr = new Date().toLocaleTimeString("es-CO", {hour:"2-digit", minute:"2-digit"});
+
+  if(editExpId){
+    const ex = target.expenses.find(x => x.id === editExpId);
+    if(ex){
+      ex.cat = cat; ex.payType = cat === "peaje" ? payType : "cash";
+      ex.qty = qty; ex.val = val; ex.note = note; ex.photo = tempPhotoB64 || ex.photo;
+    }
+  } else {
+    target.expenses.push({
+      id: "EXP-" + Date.now(),
+      cat, payType: cat === "peaje" ? payType : "cash",
+      qty, val, note, photo: tempPhotoB64, time: timeStr
+    });
+  }
+
+  postTripId = null;
+  editExpId = null;
+  closeModal("modalExp");
+  if(target === trip){ saveTrip(); renderActiveUI(); syncCloud(true); }
+  else { saveHistory(); renderPostTripBox(); syncHistoryCloud(target); }
+}
+
+function initFinishTrip(){
+  if(!trip) return;
+  tempCumplidoB64 = "";
+  $("imgCumPrev").classList.add("hide");
+  $("inpCumplidoCam").value = "";
+  $("inpCumplidoGal").value = "";
+  if(trip.cargo){
+    $("boxFinishCargo").classList.remove("hide");
+    $("lblDelivQty").textContent = trip.cargo.unit === "kg" ? "Cantidad entregada (kg)" : "Cantidad entregada (gal)";
+    $("inpDelivQty").value = trip.cargo.qty || "";
+  } else {
+    $("boxFinishCargo").classList.add("hide");
+  }
+  openModal("modalFinish");
+}
+
+function previewCumplido(inp){
+  if(inp.files && inp.files.at(0)){
+    $("btnConfFinish").textContent = "⏳ Procesando cumplido...";
+    compressImage(inp.files.at(0), b64 => {
+      tempCumplidoB64 = b64;
+      $("btnConfFinish").textContent = "⏹ Confirmar y Cerrar Viaje";
+      if(b64.startsWith("data:")){
+        $("imgCumPrev").src = b64;
+        $("imgCumPrev").classList.remove("hide");
+      }
+    });
+  }
+}
+
+async function confirmFinishTrip(){
+  if(!trip) return;
+  let delivQty = 0, delivTotal = 0;
+  if(trip.cargo){
+    delivQty = Number($("inpDelivQty").value) || trip.cargo.qty || 0;
+    const prevSrc = ($("imgCumPrev") && $("imgCumPrev").getAttribute("src")) || "";
+    const cumPhoto = tempCumplidoB64 || (prevSrc.startsWith("data:") ? prevSrc : "");
+    if(!cumPhoto){
+      const lbl = $("lblDelivQty");
+      if(lbl) lbl.innerHTML = "<span style='color:#ff5252'>⚠️ Toma primero la foto del cumplido abajo</span>";
+      return;
+    }
+    delivTotal = Math.round((trip.cargo.unit === "kg" ? delivQty / 1000 : delivQty) * (trip.cargo.rate || 0));
+    trip.fulfillment = {
+      delivQty,
+      diffQty: Number((delivQty - (trip.cargo.qty || 0)).toFixed(2)),
+      delivTotal,
+      photo: cumPhoto
+    };
+  }
+
+
+    try{
+    trip.closedAt = Date.now();
+    if(watchId){ navigator.geolocation.clearWatch(watchId); watchId = null; }
+
+    const freightBase = trip.fulfillment ? trip.fulfillment.delivTotal : (trip.cargo ? trip.cargo.total : 0);
+    if(freightBase > 0){
+      if(!wallet || typeof wallet !== "object") wallet = { pct: 15, earned: [], payments: [] };
+      if(!Array.isArray(wallet.earned)) wallet.earned = [];
+      if(!Array.isArray(wallet.payments)) wallet.payments = [];
+      const pctVal = Number(wallet.pct) || 15;
+      const earnedAmt = Math.round(freightBase * (pctVal / 100));
+      wallet.earned.unshift({
+        id: "EARN-" + Date.now(),
+        tripId: trip.id,
+        plate: trip.plate,
+        route: `${trip.origin} → ${trip.dest}`,
+        pct: pctVal,
+        freight: freightBase,
+        amount: earnedAmt,
+        date: new Date().toLocaleDateString("es-CO")
+      });
+      saveWallet();
+    }
+
+    const finished = Object.assign({}, trip);
+    if(!Array.isArray(historyTrips)) historyTrips = [];
+    historyTrips.unshift(finished);
+    if(historyTrips.length > 40) historyTrips.length = 40;
+    saveHistory();
+
+    trip = null;
+    stoppedSince = null;
+    alertedThisStop = false;
+    lastPos = null;
+    saveTrip();
+    closeModal("modalFinish");
+    renderActiveUI();
+    syncHistoryCloud(finished);
+    deleteActiveCloud(finished.id);
+  }catch(err){
+    alert("Error al cerrar: " + err.message);
+  }
+}
+
+
+function openWallet(){
+  $("inpDriverPct").value = wallet.pct || 15;
+  renderWalletUI();
+  openModal("modalWallet");
+}
+
+function saveDriverPct(){
+  wallet.pct = Math.max(0, Math.min(100, Number($("inpDriverPct").value) || 0));
+  saveWallet();
+  renderWalletUI();
+  alert("Porcentaje guardado: " + wallet.pct + "%");
+}
+
+function addDriverPayment(){
+  const amt = Number(prompt("¿Cuánto te abonaron hoy ($ COP)?", "0")) || 0;
+  if(amt <= 0) return;
+  const note = prompt("Nota del abono (opcional, ej. Nequi / Bancolombia / Efectivo):", "") || "Abono";
+  wallet.payments.unshift({
+    id: "PAY-" + Date.now(),
+    amount: amt,
+    note,
+    date: new Date().toLocaleDateString("es-CO")
+  });
+  saveWallet();
+  renderWalletUI();
+}
+
+function closeDriverMonth(){
+  const totEarned = wallet.earned.reduce((s, x) => s + x.amount, 0);
+  const totPaid = wallet.payments.reduce((s, x) => s + x.amount, 0);
+  const due = totEarned - totPaid;
+  if(!confirm(`¿Cerrar liquidación del mes?\nGanado: ${fmtCOP(totEarned)}\nAbonado: ${fmtCOP(totPaid)}\nSaldo pendiente: ${fmtCOP(due)}`)) return;
+  wallet.closed.unshift({
+    id: "CLS-" + Date.now(),
+    date: new Date().toLocaleDateString("es-CO"),
+    earned: totEarned,
+    paid: totPaid,
+    due
+  });
+  wallet.earned = new Array();
+  wallet.payments = new Array();
+  saveWallet();
+  renderWalletUI();
+}
+
+function renderWalletUI(){
+  const totEarned = wallet.earned.reduce((s, x) => s + x.amount, 0);
+  const totPaid = wallet.payments.reduce((s, x) => s + x.amount, 0);
+  $("walEarned").textContent = fmtCOP(totEarned);
+  $("walPaid").textContent = fmtCOP(totPaid);
+  $("walDue").textContent = fmtCOP(totEarned - totPaid);
+
+  const movs = [
+    ...wallet.earned.map(e => ({...e, kind:"earn"})),
+    ...wallet.payments.map(p => ({...p, kind:"pay"}))
+  ];
+  $("walHistory").innerHTML = movs.length ? movs.map(m => `
+    <div class="grp" style="display:flex;justify-content:space-between;align-items:center;font-size:12px">
+      <div>
+        <b>${m.kind === "earn" ? `🚛 ${m.plate} (${m.pct}%)` : `💵 ${m.note}`}</b>
+        <div style="color:var(--mut);font-size:11px">${m.date}${m.route ? " · " + m.route : ""}</div>
+      </div>
+      <b style="color:${m.kind === "earn" ? "#38bdf8" : "#4ade80"}">${m.kind === "earn" ? "+" : "-"}${fmtCOP(m.amount)}</b>
+    </div>
+  `).join("") : `<div style="font-size:12px;color:var(--mut);text-align:center">Sin movimientos en el mes actual.</div>`;
+}
+async function syncCloud(force){
+  if(!trip) return;
+  try{
+    await fetch(`${FB_URL}/active_trips/${trip.id}.json`, {
+      method: "PUT",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify(trip)
+    });
+  }catch(e){}
+}
+
+async function syncHistoryCloud(item){
+  try{
+    await fetch(`${FB_URL}/history_trips/${item.plate}/${item.id}.json`, {
+      method: "PUT",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify(item)
+    });
+  }catch(e){}
+}
+
+async function deleteActiveCloud(id){
+  try{
+    await fetch(`${FB_URL}/active_trips/${id}.json`, {method:"DELETE"});
+  }catch(e){}
+}
+
+function tapLogoMenu(){
+  logoTaps++;
+  clearTimeout(logoTapTimer);
+  logoTapTimer = setTimeout(() => {
+    if(logoTaps >= 5) openAdmin();
+    else if(logoTaps >= 3) openOffice();
+    logoTaps = 0;
+  }, 650);
+}
+
+async function openOffice(){
+  let pin = localStorage.getItem(KEY_PIN);
+  if(!pin){
+    pin = prompt("Crea tu PIN secreto de Oficina (4 números):", "");
+    if(!pin || pin.trim().length < 4) return alert("Debes crear un PIN de al menos 4 dígitos.");
+    localStorage.setItem(KEY_PIN, pin.trim());
+  } else {
+    const chk = prompt("Ingresa el PIN de Oficina:", "");
+    if(chk !== pin) return alert("PIN incorrecto.");
+  }
+  $("viewDriver").classList.add("hide");
+  $("viewClient").classList.add("hide");
+  $("viewAdmin").classList.add("hide");
+  $("viewOffice").classList.remove("hide");
+
+  const now = new Date();
+  $("selOffMonth").value = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}`;
+  const setPlates = new Set(plates.map(p => p.plate));
+  historyTrips.forEach(t => { if(t.plate) setPlates.add(t.plate); });
+  $("selOffPlate").innerHTML = `<option value="ALL">Todas las placas</option>` +
+    Array.from(setPlates).map(pl => `<option value="${pl}">${pl}</option>`).join("");
+  await renderOffice();
+}
+
+function changeOfficePin(){
+  const np = prompt("Nuevo PIN de Oficina (mínimo 4 dígitos):", "");
+  if(!np || np.trim().length < 4) return;
+  localStorage.setItem(KEY_PIN, np.trim());
+  alert("PIN de Oficina actualizado.");
+}
+
+async function renderOffice(){
+  const pl = $("selOffPlate").value || "ALL";
+  const mo = $("selOffMonth").value || "";
+  let list = historyTrips.slice();
+  if(trip) list.unshift(trip);
+
+  try{
+    const r = await fetch(`${FB_URL}/history_trips.json`);
+    const cloud = await r.json();
+    if(cloud){
+      const byId = new Map(list.map(x => [x.id, x]));
+      Object.values(cloud).forEach(byPlate => {
+        if(byPlate && typeof byPlate === "object"){
+          Object.values(byPlate).forEach(t => { if(t && t.id) byId.set(t.id, t); });
+        }
+      });
+      list = Array.from(byId.values());
+    }
+  }catch(e){}
+
+  list = list.filter(t => {
+    const okPl = pl === "ALL" || t.plate === pl;
+    const d = new Date(t.startedAt || Date.now());
+    const ym = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`;
+    const okMo = !mo || ym === mo;
+    return okPl && okMo;
+  }).sort((a,b) => (b.startedAt||0) - (a.startedAt||0));
+
+  let totFreight = 0, totCashExp = 0, totTagExp = 0;
+  list.forEach(t => {
+    const fr = t.fulfillment ? t.fulfillment.delivTotal : (t.cargo ? t.cargo.total : 0);
+    totFreight += fr;
+    (t.expenses || new Array()).forEach(e => {
+      if(e.payType === "tag") totTagExp += e.val;
+      else totCashExp += e.val;
+    });
+  });
+
+  $("offSummary").innerHTML = `
+    <div class="grid3">
+      <div class="kpi"><small>Fletes</small><b>${fmtCOP(totFreight)}</b></div>
+      <div class="kpi"><small>Gastos Efectivo</small><b>${fmtCOP(totCashExp)}</b></div>
+      <div class="kpi"><small>Peajes TAG</small><b>${fmtCOP(totTagExp)}</b></div>
+    </div>
+  `;
+
+  $("offTrips").innerHTML = list.length ? list.map(t => {
+    const fr = t.fulfillment ? t.fulfillment.delivTotal : (t.cargo ? t.cargo.total : 0);
+    const expTot = (t.expenses || new Array()).reduce((s,e) => s + e.val, 0);
+    const net = fr - expTot;
+    return `
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+          <b>🚛 ${t.plate} · ${t.closedAt ? "Cerrado" : "En ruta"}</b>
+          <span class="pill gold">Neto: ${fmtCOP(net)}</span>
+        </div>
+        <div style="font-size:12px;color:var(--mut);margin-bottom:6px">${t.origin} → ${t.dest} · Flete: ${fmtCOP(fr)} · Gastos: ${fmtCOP(expTot)}</div>
+        ${(t.expenses || new Array()).map(e => `
+          <div class="rec">
+            <b>${CAT_LABELS[e.cat] || e.cat}</b> (${e.time}) · ${e.cat==="novedad"?"Reporte":fmtCOP(e.val)} ${e.note ? "· " + e.note : ""}
+            ${e.photo && e.photo.startsWith("data:") ? `<img src="${e.photo}" alt="soporte"/>` : ""}
+          </div>
+        `).join("")}
+        ${t.fulfillment && t.fulfillment.photo && t.fulfillment.photo.startsWith("data:") ? `<div class="rec"><b style="color:var(--gold)">📦 Cumplido Final (${t.fulfillment.delivQty})</b><img src="${t.fulfillment.photo}" alt="cumplido"/></div>` : ""}
+      </div>
+    `;
+  }).join("") : `<div class="card" style="text-align:center;color:var(--mut)">Sin viajes registrados en este filtro.</div>`;
+}
+
+async function openAdmin(){
+  let mk = localStorage.getItem("rp2_master_key") || "2026";
+  const chk = prompt("Clave Maestra Super-Admin:", "");
+  if(chk !== mk) return alert("Clave maestra incorrecta.");
+  $("viewDriver").classList.add("hide");
+  $("viewOffice").classList.add("hide");
+  $("viewClient").classList.add("hide");
+  $("viewAdmin").classList.remove("hide");
+  renderCompanies();
+}
+
+function closeAdmin(){
+  $("viewAdmin").classList.add("hide");
+  $("viewDriver").classList.remove("hide");
+}
+
+function changeMasterKey(){
+  const nk = prompt("Nueva Clave Maestra:", "");
+  if(!nk || nk.trim().length < 4) return;
+  localStorage.setItem("rp2_master_key", nk.trim());
+  alert("Clave Maestra actualizada.");
+}
+
+function addCompanyLicense(){
+  const name = $("admEmpName").value.trim();
+  const id = $("admEmpId").value.trim().toLowerCase().replace(/[^a-z0-9_-]/g,"");
+  if(!name || !id) return alert("Completa nombre e ID.");
+  const list = JSON.parse(localStorage.getItem("rp2_companies") || "null") || new Array();
+  list.push({name, id, active:true});
+  localStorage.setItem("rp2_companies", JSON.stringify(list));
+  $("admEmpName").value = ""; $("admEmpId").value = "";
+  renderCompanies();
+}
+
+function renderCompanies(){
+  const list = JSON.parse(localStorage.getItem("rp2_companies") || "null") || new Array();
+  $("admCompanies").innerHTML = list.map(c => `<div class="rec"><b>${c.name}</b> (${c.id}) · <span style="color:#4ade80">Activa</span></div>`).join("") || `<div style="font-size:12px;color:var(--mut)">Sin empresas adicionales aún.</div>`;
+}
+
+async function initClientView(token){
+  $("viewDriver").classList.add("hide");
+  $("viewOffice").classList.add("hide");
+  $("viewAdmin").classList.add("hide");
+  $("viewClient").classList.remove("hide");
+  const poll = async () => {
+    try{
+      const r = await fetch(`${FB_URL}/active_trips/${token}.json`);
+      const d = await r.json();
+      if(!d){
+        $("cliBadge").textContent = "Finalizado";
+        $("cliClosed").classList.remove("hide");
+        return;
+      }
+      $("cliPlate").textContent = d.plate || "—";
+      $("cliDist").textContent = Math.max(d.estKm||0, Math.round(d.gpsKm||0)) + " km";
+      $("cliRoute").textContent = `${d.origin} → ${d.dest}`;
+      const news = (d.expenses || new Array()).filter(e => e.cat === "novedad");
+      $("cliNews").innerHTML = news.map(n => `<div class="rec">⚠️ <b>${n.time}</b>: ${n.note || "Novedad en vía"}</div>`).join("");
+      if(d.lat && d.lon && window.L){
+        if(!clientMap){
+          clientMap = L.map("mapClient").setView([d.lat, d.lon], 13);
+          L.tileLayer(H + "{s}.tile.openstreetmap.org/{z}/{x}/{y}.png").addTo(clientMap);
+          clientMarker = L.marker([d.lat, d.lon]).addTo(clientMap);
+        } else {
+          clientMap.setView([d.lat, d.lon]);
+          clientMarker.setLatLng([d.lat, d.lon]);
+        }
+      }
+    }catch(e){}
+  };
+  await poll();
+  setInterval(poll, 15000);
+}
+</script>
+</body>
+</html>
