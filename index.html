@@ -508,19 +508,10 @@ function triggerFile(id){
   if(el){ el.value = ""; el.click(); }
 }
 
-async function openLiveCam(target){
-  camTarget = target;
-  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
-    return triggerFile(target === "exp" ? "expPhotoCam" : "inpCumplidoCam");
-  }
-  try{
-    camStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}}, audio:false});
-    $("vidCam").srcObject = camStream;
-    openModal("modalCam");
-  }catch(e){
-    triggerFile(target === "exp" ? "expPhotoCam" : "inpCumplidoCam");
-  }
+function openLiveCam(target){
+  triggerFile(target === "exp" ? "expPhotoCam" : "inpCumplidoCam");
 }
+
 
 function closeLiveCam(){
   if(camStream){ camStream.getTracks().forEach(t => t.stop()); camStream = null; }
