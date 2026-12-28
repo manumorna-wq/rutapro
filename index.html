@@ -1142,7 +1142,7 @@ async function confirmFinishTrip(){
       delvTotal,
       photo: cumPhoto
     };
- 
+ }
 
   isClosingTrip = true;
   if($("btnConfFinish")) $("btnConfFinish").disabled = true;
@@ -1461,7 +1461,7 @@ function addCompanyLicense(){
 function renderCompanies(){
   const list = JSON.parse(localStorage.getItem("rp2_companies") || "null") || new Array();
   $("admCompanies").innerHTML = list.map(c => '<div class="rec"><b>' + c.name + '</b> (' + c.id + ') <span style="color:#4ade80">Activa</span></div>').join("") || '<div style="font-size:12px;color:var(--mut)">Sin empresas adicionales aún.</div>';
-
+}
 async function initClientView(token){
   $("viewDriver").classList.add("hide");
   $("viewOffice").classList.add("hide");
@@ -1511,7 +1511,7 @@ async function initClientView(token){
               if(coords?.length){
                 const line = L.polyline(coords, {color:"#38bdf8", weight:5, opacity:0.85}).addTo(clientMap);
                 clientMap.fitBounds(line.getBounds(), {padding:[24,24]});
-                      }
+                      }}
       } catch(e){}
     } catch(e){}
   };
@@ -1530,7 +1530,7 @@ function closeMonthSummary(){
   }
 }
 
-<//script>
+</script>
 
 </body>
 </html>
