@@ -435,13 +435,14 @@ const KEY_HISTORY = "rp2_history";
 const KEY_PIN = "rp2_office_pin";
 const KEY_WALLET = "rp2_driver_wallet";
 
-let plates = JSON.parse(localStorage.getItem(KEY_PLATES) || '[{"plate":"AAA-000","emptyAx":5,"loadAx":6}]');
+window.onerror = function(msg, src, line){ alert("Error en línea " + line + ": " + msg); };
+function safeParse(k, def){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch(e){ return def; } }
+let plates = safeParse(KEY_PLATES, [{plate:"AAA-000",emptyAx:5,loadAx:6}]);
+let curPlate = localStorage.getItem(KEY_CUR_PLATE) || (plates[0] && plates[0].plate) || "AAA-000";
+let trip = safeParse(KEY_ACTIVE, null);
+let historyTrips = safeParse(KEY_HISTORY, []);
+let wallet = safeParse(KEY_WALLET, {pct:15, earned:[], payments:[], closed:[]});
 
-let curPlate = localStorage.getItem(KEY_CUR_PLATE) || plates[0].plate;
-
-let trip = JSON.parse(localStorage.getItem(KEY_ACTIVE) || "null");
-let historyTrips = JSON.parse(localStorage.getItem(KEY_HISTORY) || "null") || new Array();
-let wallet = JSON.parse(localStorage.getItem(KEY_WALLET) || "null") || {pct:15, earned:new Array(), payments:new Array(), closed:new Array()};
 let cargoUnit = "kg";
 let payType = "cash";
 let editExpId = null;
