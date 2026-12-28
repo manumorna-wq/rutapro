@@ -1185,7 +1185,12 @@ async function confirmFinishTrip(){
     alertedThisStop = false;
     lastPos = null;
     saveTrip();
-    closeModal("modalFinish");
+if($("kpiCash")) $("kpiCash").textContent = "$ 0";
+if($("kpiTag")) $("kpiTag").textContent = "$ 0";
+if($("kpiDist")) $("kpiDist").textContent = "0 km";
+if($("lblStop")) $("lblStop").textContent = "Parada actual: 0 min";
+if($("listGroups")) $("listGroups").innerHTML = "";
+  closeModal("modalFinish");
     renderActiveUI();
     syncHistoryCloud(finished);
     deleteActiveCloud(finished.id);
@@ -1197,7 +1202,7 @@ async function confirmFinishTrip(){
   }
 }
 
-}
+
 
 
 function openWallet(){
@@ -1513,11 +1518,15 @@ async function initClientView(token){
               if(coords?.length){
                 const line = L.polyline(coords, {color:"#38bdf8", weight:5, opacity:0.85}).addTo(clientMap);
                 clientMap.fitBounds(line.getBounds(), {padding:[24,24]});
-                      }}}
-      } catch(e){}
+                                    }
+            }
+          } catch(e){}
+        }
+      }
     } catch(e){}
   };
   await poll();
+
   setInterval(poll, 15000);
 }
 
