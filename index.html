@@ -110,13 +110,7 @@
         </select>
               </div>
       </div>
-      <div class="fg">
-        <label>🚛 Placa del Vehículo</label>
-        <div style="display:flex;gap:6px">
-          <select id="selStartPlate" onchange="selectPlate(this.value)"></select>
-          <button class="btn sm gold" type="button" onclick="openPlateModal()">+ Placa</button>
-        </div>
-      </div>
+     
       <div class="fg">
         <label>Origen (Auto-GPS al iniciar)</label>
 
@@ -1514,24 +1508,13 @@ async function initClientView(token){
               if(coords?.length){
                 const line = L.polyline(coords, {color:"#38bdf8", weight:5, opacity:0.85}).addTo(clientMap);
                 clientMap.fitBounds(line.getBounds(), {padding:[24,24]});
-              }
-            }
-          }catch(e){}
-        }
-      }
-    }catch(e){}
+                      }
+      } catch(e){}
+    } catch(e){}
   };
   await poll();
   setInterval(poll, 15000);
-  
 }
-function syncStartPlate(){
-  const s = $("selStartPlate");
-  if(!s) return;
-  s.innerHTML = plates.map(p => `<option value="${esc(p.plate)}" ${p.plate===curPlate?"selected":""}>${esc(p.plate)} (${p.loadAx||6} ejes)</option>`).join("");
-}
-setInterval(syncStartPlate, 800);
-syncStartPlate();
 
 function closeMonthSummary(){
   const m = $("selOffMonth")?.value || new Date().toISOString().slice(0,7);
@@ -1543,6 +1526,7 @@ function closeMonthSummary(){
     window.open("https://wa.me" + encodeURIComponent(`${title}\n\n${txt}`), "_blank");
   }
 }
+
 </script>
 
 </body>
