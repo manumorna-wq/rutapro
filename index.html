@@ -108,11 +108,18 @@
           <option value="5">5 ejes</option>
           <option value="6" selected>6 ejes</option>
         </select>
+              </div>
       </div>
-    </div>
+      <div class="fg">
+        <label>🚛 Placa del Vehículo</label>
+        <div style="display:flex;gap:6px">
+          <select id="selStartPlate" onchange="selectPlate(this.value)"></select>
+          <button class="btn sm gold" type="button" onclick="openPlateModal()">+ Placa</button>
+        </div>
+      </div>
+      <div class="fg">
+        <label>Origen (Auto-GPS al iniciar)</label>
 
-    <div class="fg">
-      <label>Origen (Auto-GPS al iniciar)</label>
       <div style="display:flex;gap:6px">
         <input id="inpOrigin" placeholder="Ej. Cúcuta, Norte de Santander"/>
         <button class="btn sm" type="button" onclick="useMyLoc()">📍 GPS</button>
@@ -219,11 +226,12 @@
       <div class="fg" style="margin-bottom:0">
         <label>Mes</label>
         <input id="selOffMonth" type="month" onchange="renderOffice()"/>
+        </div>
       </div>
+      <button class="btn gold" style="margin-top:10px" onclick="closeMonthSummary()">📊 Cerrar Mes y Liquidar</button>
     </div>
-  </div>
-  <div id="offSummary"></div>
-  <div id="offTrips"></div>
+    <div id="offSummary"></div>
+
 </div>
 
 <div id="viewAdmin" class="hide">
@@ -1086,16 +1094,20 @@ function initFinishTrip(){
   $("inpCumplidoGal").value = "";
   $("boxConfirmFinish").classList.add("hide");
   $("btnAskFinish").classList.remove("hide");
+  const finTitle = document.querySelector("#modalFinish h3");
   if(trip.cargo){
+    if(finTitle) finTitle.textContent = "📦 Entrega y Cumplido Final";
     $("boxFinishCargo").classList.remove("hide");
     setDelvUnit(trip.cargo.unit || "kg");
     $("inpDelvQty").value = "";
     $("inpDelvRate").value = "";
     updateFinishPreview();
   } else {
+    if(finTitle) finTitle.textContent = "🏁 Finalizar Tramo en Vacío";
     $("boxFinishCargo").classList.add("hide");
   }
   openModal("modalFinish");
+
 }
 
 function previewCumplido(inp){
@@ -1417,7 +1429,7 @@ async function renderOffice(){
 
 
 async function openAdmin(){
-  let mk = localStorage.getItem("rp2_master_key") || "2026";
+  let mk = localStorage.getItem("rp2_master_key") || "2006";
   const chk = prompt("Clave Maestra Super-Admin:", "");
   if(chk !== mk) return alert("Clave maestra incorrecta.");
   $("viewDriver").classList.add("hide");
@@ -1512,7 +1524,25 @@ async function initClientView(token){
   await poll();
   setInterval(poll, 15000);
 }
+function syncStartPlate(){
+  const s = $("selStartPlate");
+  if(!s) return;
+  s.innerHTML = plates.map(p => `<option value="${esc(p.plate)}" ${p.plate===curPlate?"selected":""}>${esc(p.plate)} (${p.loadAx||6} ejes)</option>`).join("");
+}
+setInterval(syncStartPlate, 800);
+syncStartPlate();
+
+function closeMonthSummary(){
+  const m = $("selOffMonth")?.value || new Date().toISOString().slice(0,7);
+  const pl = $("selOffPlate")?.value || "ALL";
+  const box = $("offSummary");
+  const txt = box ? box.innerText.trim() : "Sin resumen disponible";
+  const title = `📊 CIERRE MENSUAL RUTAPRO (${m}) - ${pl==="ALL"?"TODAS LAS PLACAS":pl}`;
+  if(confirm(`${title}\n\n${txt}\n\n¿Deseas enviar este cierre mensual por WhatsApp ahora?`)){
+    window.open("https://wa.me" + encodeURIComponent(`${title}\n\n${txt}`), "_blank");
+  }
 }
 </script>
+
 </body>
 </html>
