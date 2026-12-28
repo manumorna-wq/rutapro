@@ -225,6 +225,7 @@
       <button class="btn gold" style="margin-top:10px" onclick="closeMonthSummary()">📊 Cerrar Mes y Liquidar</button>
     </div>
     <div id="offSummary"></div>
+<div id="offTrips"></div>
 
 </div>
 
@@ -1090,7 +1091,8 @@ function initFinishTrip(){
   $("inpCumplidoGal").value = "";
   $("boxConfirmFinish").classList.add("hide");
   $("btnAskFinish").classList.remove("hide");
-  const finTitle = document.querySelector("#modalFinish h3");
+  const finTitle = document.querySelector("#modalFinish b");
+
   if(trip.cargo){
     if(finTitle) finTitle.textContent = "📦 Entrega y Cumplido Final";
     $("boxFinishCargo").classList.remove("hide");
@@ -1511,7 +1513,7 @@ async function initClientView(token){
               if(coords?.length){
                 const line = L.polyline(coords, {color:"#38bdf8", weight:5, opacity:0.85}).addTo(clientMap);
                 clientMap.fitBounds(line.getBounds(), {padding:[24,24]});
-                      }}
+                      }}}
       } catch(e){}
     } catch(e){}
   };
@@ -1526,7 +1528,8 @@ function closeMonthSummary(){
   const txt = box ? box.innerText.trim() : "Sin resumen disponible";
   const title = `📊 CIERRE MENSUAL RUTAPRO (${m}) - ${pl==="ALL"?"TODAS LAS PLACAS":pl}`;
   if(confirm(`${title}\n\n${txt}\n\n¿Deseas enviar este cierre mensual por WhatsApp ahora?`)){
-    window.open("https://wa.me" + encodeURIComponent(`${title}\n\n${txt}`), "_blank");
+    window.open("https://wa.me" + "/?text=" + encodeURIComponent(`${title}\n\n${txt}`), "_blank");
+
   }
 }
 
