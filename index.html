@@ -955,26 +955,45 @@ function renderActiveUI(){
   $("kpiTag").textContent = fmtCOP(tagSpent);
   $("kpiDist").textContent = Math.max(trip.estKm, Math.round(trip.gpsKm)) + " km";
 
-  const list = $("listGroups");
+    const list = $("listGroups");
   if(!trip.expenses.length){
     list.innerHTML = `<div class="card" style="text-align:center;color:var(--mut);font-size:13px">Sin registros aún. Toca <b>+ Registrar gasto o novedad</b>.</div>`;
   } else {
-    list.innerHTML = trip.expenses.slice().reverse().map(e => `
-      <div class="grp">
-        <div class="grp-hd">
+    const groups = {};
+    trip.expenses.forEach(e => {
+      const k = e.cat || "otros";
+      if(!groups[k]) groups[k] = { items: [], total: 0 };
+      groups[k].items.push(e);
+      if(e.cat !== "novedad") groups[k].total += (Number(e.val) || 0);
+    });
+    list.innerHTML = Object.entries(groups).map(([k, g]) => `
+      <details class="grp" style="padding:10px 12px">
+        <summary style="list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center">
           <div>
-            <b>${CAT_LABELS[e.cat] || e.cat} ${e.payType==="tag"?"(TAG)":""}</b>
-            <div style="font-size:11px;color:var(--mut)">${e.time} · ${e.qty ? e.qty + (e.cat==="urea"?" L":" gal") + " · " : ""}${e.note || ""}</div>
+            <b>📁 ${CAT_LABELS[k] || k}</b>
+            <span style="font-size:11px;color:var(--mut);margin-left:6px">(${g.items.length} reg.)</span>
           </div>
-          <div style="text-align:right">
-            <b style="color:${e.cat==="novedad"?"#f59e0b":"#38bdf8"}">${e.cat==="novedad"?"Reporte":fmtCOP(e.val)}</b><br/>
-            <button class="pill" style="padding:3px 8px;font-size:11px;margin-top:4px" onclick="openExpenseModal('${e.id}')">Editar</button>
-          </div>
+          <b style="color:${k==="novedad"?"#f59e0b":"#38bdf8"}">${k==="novedad" ? "Ver novedades" : fmtCOP(g.total)} ▾</b>
+        </summary>
+        <div style="margin-top:10px;border-top:1px solid rgba(255,255,255,.08);padding-top:8px;display:flex;flex-direction:column;gap:8px">
+          ${g.items.slice().reverse().map(e => `
+            <div style="display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,.03);padding:8px 10px;border-radius:10px">
+              <div>
+                <div style="font-size:12px"><b>${e.note || (CAT_LABELS[e.cat] || e.cat)}</b> ${e.payType==="tag"?"<span style='color:#38bdf8'>(TAG)</span>":""}</div>
+                <div style="font-size:11px;color:var(--mut)">${e.time}${e.qty ? " · " + e.qty + (e.cat==="urea"?" L":" gal") : ""}</div>
+              </div>
+              <div style="text-align:right">
+                <b style="color:${e.cat==="novedad"?"#f59e0b":"#38bdf8"}">${e.cat==="novedad"?"Reporte":fmtCOP(e.val)}</b><br>
+                <button class="pill" style="padding:3px 8px;font-size:11px;margin-top:4px" onclick="openExpenseModal('${e.id}')">Editar</button>
+              </div>
+            </div>
+          `).join("")}
         </div>
-      </div>
+      </details>
     `).join("");
   }
 }
+
 
 function renderPostTripBox(){
   const last = historyTrips.at(0);
