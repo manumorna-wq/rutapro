@@ -1459,40 +1459,62 @@ async function renderOffice(){
     </div>
   `;
 
-  $("offTrips").innerHTML = list.length ? list.map(t => {
+    $("offTrips").innerHTML = list.length ? list.map(t => {
     const fr = t.fulfillment ? t.fulfillment.delvTotal : (t.cargo ? t.cargo.total : 0);
-    const expTot = (t.expenses || new Array()).reduce((s, e) => s + e.val, 0);
-    const net = fr - expTot;
+    const expTot = (t.expenses || new Array()).reduce((s, e) => s + (e.cat === "novedad" ? 0 : (Number(e.val) || 0)), 0);
+    const drvPct = (typeof wallet === "object" && wallet && wallet.pct) ? wallet.pct : 10;
+    const drvPay = Math.round(fr * (drvPct / 100));
+    const net = fr - expTot - drvPay;
     const fCargue = t.loadDate || "—";
     const fSalida = t.startedAt ? new Date(t.startedAt).toLocaleDateString("es-CO") : "—";
     const fDesc = t.closedAt ? new Date(t.closedAt).toLocaleDateString("es-CO") : "En curso";
     const stbyTxt = t.standbyMs ? ` · Standby: ${fmtDur(t.standbyMs)}` : "";
+    const groups = {};
+    (t.expenses || new Array()).forEach(e => {
+      const k = e.cat || "otros";
+      if(!groups[k]) groups[k] = { items: [], total: 0 };
+      groups[k].items.push(e);
+      if(e.cat !== "novedad") groups[k].total += (Number(e.val) || 0);
+    });
+    const expHtml = Object.keys(groups).length ? Object.entries(groups).map(([k, g]) => `
+      <details style="background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:6px">
+        <summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;font-size:12px">
+          <span><b>📁 ${CAT_LABELS[k] || k}</b> <span style="color:var(--mut)">(${g.items.length} reg.)</span></span>
+          <b style="color:${k==="novedad"?"#f59e0b":"#38bdf8"}">${k==="novedad" ? "Ver" : fmtCOP(g.total)} ▾</b>
+        </summary>
+        <div style="margin-top:8px;border-top:1px solid rgba(255,255,255,.08);padding-top:6px">
+          ${g.items.map(e => `
+            <div class="rec">
+              <b>${CAT_LABELS[e.cat] || e.cat}${e.payType === "tag" ? " (TAG)" : ""}${e.postClose ? " [Post-cierre]" : ""}</b> (${e.time}): ${e.cat === "novedad" ? "Reporte" : fmtCOP(e.val)}${e.note ? " · " + e.note : ""}
+              ${e.photo && e.photo.startsWith("data:") ? `<img src="${e.photo}" alt="soporte"/>` : ""}
+            </div>
+          `).join("")}
+        </div>
+      </details>
+    `).join("") : `<div style="font-size:12px;color:var(--mut)">Sin gastos registrados en esta carpeta</div>`;
     return `
-    <details class="card" style="padding:10px 12px">
-      <summary style="cursor:pointer;list-style:none">
-        <div style="display:flex;justify-content:space-between;align-items:center">
-          <b>📁 ${t.plate} · ${t.origin} → ${t.dest}</b>
-          <span class="pill gold">Neto: ${fmtCOP(net)}</span>
-        </div>
-        <div style="font-size:11px;color:var(--mut);margin-top:4px">
-          ${t.closedAt ? "✅ Cerrado" : "🚚 En ruta"} · Cargue: ${fCargue} · Salida: ${fSalida} · Descargue: ${fDesc}${stbyTxt}
-        </div>
-        <div style="font-size:12px;color:#cbd5e1;margin-top:4px">
-          Flete: <b>${fmtCOP(fr)}</b> · Anticipo: <b>${fmtCOP(t.adv || 0)}</b> · Gastos: <b>${fmtCOP(expTot)}</b>
-        </div>
-      </summary>
-      <div style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px">
-        ${(t.expenses || new Array()).map(e => `
-          <div class="rec">
-            <b>${CAT_LABELS[e.cat] || e.cat}${e.payType === "tag" ? " (TAG)" : ""}${e.postClose ? " [Post-cierre]" : ""}</b> (${e.time}) · ${e.cat === "novedad" ? "Reporte" : fmtCOP(e.val)}${e.note ? " · " + e.note : ""}
-            ${e.photo && e.photo.startsWith("data:") ? `<img src="${e.photo}" alt="soporte"/>` : ""}
+      <details class="card" style="padding:10px 12px">
+        <summary style="cursor:pointer;list-style:none">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <b>🚛 ${t.plate} · ${t.origin} → ${t.dest}</b>
+            <span class="pill gold">Utilidad Op.: ${fmtCOP(net)}</span>
           </div>
-        `).join("") || `<div style="font-size:12px;color:var(--mut)">Sin gastos registrados en esta carpeta</div>`}
-        ${t.fulfillment && t.fulfillment.photo && t.fulfillment.photo.startsWith("data:") ? `<div class="rec"><b style="color:var(--gold)">📦 Cumplido Final (${t.fulfillment.delvQty} ${t.fulfillment.unit || ""})</b><img src="${t.fulfillment.photo}" alt="cumplido"/></div>` : ""}
-      </div>
-    </details>
+          <div style="font-size:11px;color:var(--mut);margin-top:4px">
+            ${t.closedAt ? "✅ Cerrado" : "🚛 En ruta"} · Cargue: ${fCargue} · Salida: ${fSalida} · Descargue: ${fDesc}${stbyTxt}
+          </div>
+          <div style="font-size:12px;color:#cbd5e1;margin-top:4px;line-height:1.5">
+            Flete: <b>${fmtCOP(fr)}</b> · Anticipo: <b>${fmtCOP(t.adv || 0)}</b> · Gastos: <b>${fmtCOP(expTot)}</b><br>
+            Porcentaje Conductor (${drvPct}%): <b style="color:#38bdf8">${fmtCOP(drvPay)}</b> · Utilidad Operativa: <b style="color:#4ade80">${fmtCOP(net)}</b>
+          </div>
+        </summary>
+        <div style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px">
+          ${expHtml}
+          ${t.fulfillment && t.fulfillment.photo && t.fulfillment.photo.startsWith("data:") ? `<div class="rec"><b style="color:var(--gold)">📦 Cumplido Final (${t.fulfillment.delvQty} ${t.fulfillment.unit || ""})</b><img src="${t.fulfillment.photo}" alt="cumplido"/></div>` : ""}
+        </div>
+      </details>
     `;
-  }).join("") : `<div class="card" style="text-align:center;color:var(--mut)">Sin viajes registrados en este filtro.</div>`;
+  }).join("") : '<div class="card" style="text-align:center;color:var(--mut)">Sin viajes registrados en este filtro.</div>';
+
 }
 
 
