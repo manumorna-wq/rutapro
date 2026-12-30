@@ -429,6 +429,12 @@
   </div>
 </div>
 <script>
+window.onerror = function(msg, url, line) {
+  alert("Linea " + line + ": " + msg);
+};
+</script>
+<script>
+
 const H = "https://";
 const FB_URL = H + "rutapro-b601e-default-rtdb" + ".firebaseio.com";
 const KEY_PLATES = "rp2_plates";
