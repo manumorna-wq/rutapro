@@ -886,18 +886,23 @@ function markArrived(){
 
 function addAdvancePOS(){
   if(!trip) return;
-  const raw = prompt("Monto del Anticipo POS / Consignación ($ COP):", "");
+  const raw = prompt("Monto del Anticipo POS / Consignación ($ COP) — usa signo menos (-) para restar un error:", "");
   if(!raw) return;
-  const val = Number(String(raw).replace(/\D/g, "")) || 0;
-  if(val <= 0) return alert("Ingresa un valor válido mayor a 0.");
-  const note = prompt("Nota o referencia (opcional):", "Anticipo POS en ruta") || "Anticipo POS en ruta";
-  trip.adv = (Number(trip.adv) || 0) + val;
+  const clean = String(raw).trim();
+  const isNeg = clean.startsWith("-");
+  const num = Number(clean.replace(/\D/g, "")) || 0;
+  const val = isNeg ? -num : num;
+  if(val === 0) return alert("Ingresa un valor válido distinto de 0.");
+  const note = prompt("Nota o referencia (opcional):", val < 0 ? "Ajuste / corrección anticipo" : "Anticipo POS en ruta") || "Anticipo POS en ruta";
+  trip.adv = Math.max(0, (Number(trip.adv) || 0) + val);
   if(!trip.advances) trip.advances = [];
   trip.advances.push({ val, note, time: new Date().toLocaleTimeString("es-CO", {hour:"2-digit", minute:"2-digit"}) });
   saveTrip();
   renderActiveUI();
   syncCloud(true);
-  alert("✅ Anticipo POS sumado: " + fmtCOP(val) + "\nTotal anticipos: " + fmtCOP(trip.adv));
+  alert((val < 0 ? "✅ Ajuste restado: " : "✅ Anticipo POS sumado: ") + fmtCOP(val) + "\nTotal anticipos: " + fmtCOP(trip.adv));
+}
+
 }
 
 function shareClientLink(){
@@ -1460,8 +1465,10 @@ async function renderOffice(){
   `;
 
     $("offTrips").innerHTML = list.length ? list.map(t => {
-    const fr = t.fulfillment ? t.fulfillment.delvTotal : (t.cargo ? t.cargo.total : 0);
+        const fr = t.fulfillment ? t.fulfillment.delvTotal : (t.cargo ? t.cargo.total : 0);
     const expTot = (t.expenses || new Array()).reduce((s, e) => s + (e.cat === "novedad" ? 0 : (Number(e.val) || 0)), 0);
+    const cashExp = (t.expenses || new Array()).reduce((s, e) => s + (e.cat === "novedad" || e.payType === "tag" ? 0 : (Number(e.val) || 0)), 0);
+    const saldoAdv = (Number(t.adv) || 0) - cashExp;
     const drvPct = (typeof wallet === "object" && wallet && wallet.pct) ? wallet.pct : 10;
     const drvPay = Math.round(fr * (drvPct / 100));
     const net = fr - expTot - drvPay;
@@ -1504,9 +1511,10 @@ async function renderOffice(){
           </div>
           <div style="font-size:12px;color:#cbd5e1;margin-top:4px;line-height:1.5">
             Flete: <b>${fmtCOP(fr)}</b> · Anticipo: <b>${fmtCOP(t.adv || 0)}</b> · Gastos: <b>${fmtCOP(expTot)}</b><br>
-            Porcentaje Conductor (${drvPct}%): <b style="color:#38bdf8">${fmtCOP(drvPay)}</b> · Utilidad Operativa: <b style="color:#4ade80">${fmtCOP(net)}</b>
+            Saldo Anticipo: <b style="color:${saldoAdv >= 0 ? "#fbbf24" : "#f87171"}">${fmtCOP(saldoAdv)}</b> · Porcentaje Conductor (${drvPct}%): <b style="color:#38bdf8">${fmtCOP(drvPay)}</b> · Utilidad Operativa: <b style="color:#4ade80">${fmtCOP(net)}</b>
           </div>
         </summary>
+
         <div style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px">
           ${expHtml}
           ${t.fulfillment && t.fulfillment.photo && t.fulfillment.photo.startsWith("data:") ? `<div class="rec"><b style="color:var(--gold)">📦 Cumplido Final (${t.fulfillment.delvQty} ${t.fulfillment.unit || ""})</b><img src="${t.fulfillment.photo}" alt="cumplido"/></div>` : ""}
