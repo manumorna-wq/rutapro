@@ -1457,13 +1457,10 @@ async function renderOffice(){
     });
   });
 
-  $("offSummary").innerHTML = `
-    <div class="grid3">
-      <div class="kpi"><small>Fletes</small><b>${fmtCOP(totFreight)}</b></div>
-      <div class="kpi"><small>Gastos Efectivo</small><b>${fmtCOP(totCashExp)}</b></div>
-      <div class="kpi"><small>Peajes TAG</small><b>${fmtCOP(totTagExp)}</b></div>
-    </div>
-  `;
+  $("offSummary").innerHTML = '<div class="grid3"><div class="kpi"><small>Fletes</small><b>' + fmtCOP(totFreight) + '</b></div><div class="kpi"><small>Gastos Efectivo</small><b>' + fmtCOP(totCashExp) + '</b></div><div class="kpi"><small>Peajes TAG</small><b>' + fmtCOP(totTagExp) + '</b></div></div>';
+
+
+
 
     $("offTrips").innerHTML = list.length ? list.map(t => {
         const fr = t.fulfillment ? t.fulfillment.delvTotal : (t.cargo ? t.cargo.total : 0);
