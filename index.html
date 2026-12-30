@@ -191,6 +191,8 @@
       <div class="row" style="margin-top:8px;margin-bottom:0">
         <button id="btnArrive" class="btn" style="background:#334155" onclick="markArrived()">📍 Llegué al destino</button>
         <button class="btn bad" onclick="initFinishTrip()">⏹ FINALIZAR VIAJE</button>
+        <button class="btn gold" style="margin-top:8px" onclick="addAdvancePOS()">💵 + Anticipo POS</button>
+        
       </div>
     </div>
 <div id="boxStandby" class="card hide" style="border-color:var(--gold);background:#1b1708;margin-top:8px;text-align:center">
@@ -852,6 +854,21 @@ function markArrived(){
   saveTrip();
   renderActiveUI();
   syncCloud(true);
+}
+function addAdvancePOS(){
+  if(!trip) return;
+  const raw = prompt("Monto del Anticipo POS / Consignación ($ COP):", "");
+  if(!raw) return;
+  const val = Number(String(raw).replace(/\D/g, "")) || 0;
+  if(val <= 0) return alert("Ingresa un valor válido mayor a 0.");
+  const note = prompt("Nota o referencia (opcional):", "Anticipo POS en ruta") || "Anticipo POS en ruta";
+  trip.adv = (Number(trip.adv) || 0) + val;
+  if(!trip.advances) trip.advances = [];
+  trip.advances.push({ val, note, time: new Date().toLocaleTimeString("es-CO", {hour:"2-digit", minute:"2-digit"}) });
+  saveTrip();
+  renderActiveUI();
+  syncCloud(true);
+  alert("✅ Anticipo POS sumado: " + fmtCOP(val) + "\nTotal anticipos: " + fmtCOP(trip.adv));
 }
 
 function shareClientLink(){
