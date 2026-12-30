@@ -778,9 +778,10 @@ function resumeActiveTrip(){
 }
 
 function startGPS(){
-  if(!navigator.geolocation || !trip) return;
+  if(!navigator.geolocation || !trip || trip.arrivedAt) return;
   if(watchId) navigator.geolocation.clearWatch(watchId);
   watchId = navigator.geolocation.watchPosition(pos => {
+    if(!trip || trip.arrivedAt) return;
     const {latitude:lat, longitude:lon, speed} = pos.coords;
     if(lastPos){
       const d = haversineKm(lastPos.lat, lastPos.lon, lat, lon);
@@ -793,13 +794,18 @@ function startGPS(){
     if(spd < 4){
       if(!stoppedSince) stoppedSince = Date.now();
       const stopMins = Math.floor((Date.now() - stoppedSince) / 60000);
-      $("lblStop").textContent = `Parada actual: ${stopMins} min`;
-      if(stopMins >= 6 && !alertedThisStop){
-        alertedThisStop = true;
-        $("toastAlert").style.display = "block";
+      const stopHour = new Date(stoppedSince).toLocaleTimeString("es-CO", {hour:"2-digit", minute:"2-digit"});
+      $("lblStop").textContent = "Parada actual: " + stopMins + " min (desde " + stopHour + ")";
+      if(stopMins >= 3){
+        trip.lastStopSnap = { time: stoppedSince, gpsKm: trip.gpsKm, lat, lon };
+        if(!alertedThisStop){
+          alertedThisStop = true;
+          $("toastAlert").style.display = "block";
+        }
       }
     } else {
       stoppedSince = null;
+      trip.lastStopSnap = null;
       alertedThisStop = false;
       $("lblStop").textContent = "En movimiento";
     }
@@ -808,6 +814,7 @@ function startGPS(){
     syncCloud(false);
   }, () => {}, {enableHighAccuracy:true, maximumAge:5000});
 }
+
 
 function switchPhase(){
   if(!trip) return;
@@ -850,11 +857,33 @@ function startStandbyClock(){
 
 function markArrived(){
   if(!trip) return;
-  if(!trip.arrivedAt) trip.arrivedAt = Date.now();
+  if(!trip.arrivedAt){
+    const snap = trip.lastStopSnap;
+    if(snap && (Date.now() - snap.time) >= 180000){
+      trip.arrivedAt = snap.time;
+      trip.gpsKm = snap.gpsKm;
+      trip.lat = snap.lat;
+      trip.lon = snap.lon;
+    } else {
+      trip.arrivedAt = Date.now();
+    }
+    if(watchId) { navigator.geolocation.clearWatch(watchId); watchId = null; }
+  } else {
+    const cur = new Date(trip.arrivedAt).toTimeString().slice(0,5);
+    const edit = prompt("Editar hora real de llegada a destino (formato 24h HH:MM, ej. 05:00):", cur);
+    if(!edit) return;
+    const m = edit.trim().match(/^(\d{1,2}):(\d{2})$/);
+    if(!m) return alert("Formato inválido. Usa HH:MM, por ejemplo 05:00 o 14:30.");
+    const d = new Date(trip.arrivedAt);
+    d.setHours(Number(m[1]), Number(m[2]), 0, 0);
+    if(d.getTime() > Date.now()) d.setDate(d.getDate() - 1);
+    trip.arrivedAt = d.getTime();
+  }
   saveTrip();
   renderActiveUI();
   syncCloud(true);
 }
+
 function addAdvancePOS(){
   if(!trip) return;
   const raw = prompt("Monto del Anticipo POS / Consignación ($ COP):", "");
