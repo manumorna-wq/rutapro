@@ -1478,7 +1478,8 @@ async function renderOffice(){
     const fDesc = t.closedAt ? new Date(t.closedAt).toLocaleDateString("es-CO") : "En curso";
     const stbyTxt = t.standbyMs ? ` · Standby: ${fmtDur(t.standbyMs)}` : "";
     const groups = {};
-    (t.expenses || new Array()).forEach(e => {
+(t.expenses || new Array()).forEach(e => {
+
       const k = e.cat || "otros";
       if(!groups[k]) groups[k] = { items: [], total: 0 };
       groups[k].items.push(e);
@@ -1494,7 +1495,9 @@ async function renderOffice(){
           ${g.items.map(e => `
             <div class="rec">
               <b>${CAT_LABELS[e.cat] || e.cat}${e.payType === "tag" ? " (TAG)" : ""}${e.postClose ? " [Post-cierre]" : ""}</b> (${e.time}): ${e.cat === "novedad" ? "Reporte" : fmtCOP(e.val)}${e.note ? " · " + e.note : ""}
+
               ${e.photo && e.photo.startsWith("data:") ? `<img src="${e.photo}" alt="soporte"/>` : ""}
+
             </div>
           `).join("")}
         </div>
