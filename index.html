@@ -900,7 +900,8 @@ function addAdvancePOS(){
   saveTrip();
   renderActiveUI();
   syncCloud(true);
-  alert((val < 0 ? "✅ Ajuste restado: " : "✅ Anticipo POS sumado: ") + fmtCOP(val) + "\nTotal anticipos: " + fmtCOP(trip.adv));
+  alert((val < 0 ? "✅ Ajuste restado: " : "✅ Anticipo POS sumado: ") + fmtCOP(val) + " · Total anticipos: " + fmtCOP(trip.adv));
+
 }
 
 }
