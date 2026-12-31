@@ -1348,8 +1348,9 @@ function renderWalletUI(){
   if(!walBox){
     walBox = document.createElement("div");
     walBox.id = "walBalanceInfo";
-    $("walDue").closest(".card, .grid3, div").parentNode.insertBefore(walBox, $("walHistory").parentNode);
+    $("walDue").closest(".card, .grid3, div").parentNode.appendChild(walBox);
   }
+
   const cabNeto = dueNow - cabAdv;
   walBox.innerHTML = '<div class="card" style="margin:10px 0;border-color:rgba(56,189,248,.35);background:rgba(56,189,248,.06)">' +
     '<div style="font-size:12px;font-weight:800;color:#38bdf8;margin-bottom:6px">⚖️ Mi Estado de Cuenta (Sin descuentos)</div>' +
