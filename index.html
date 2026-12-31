@@ -1499,6 +1499,8 @@ async function renderOffice(){
   let totDrvPay = 0, totSaldoAdv = 0;
   list.forEach(t => {
     const fr = t.fulfillment ? t.fulfillment.delvTotal : (t.cargo ? t.cargo.total : 0);
+        if(!fr && !(t.expenses && t.expenses.length)) return;
+
     const cashExp = (t.expenses || new Array()).reduce((s, e) => s + (e.cat === "novedad" || e.payType === "tag" ? 0 : (Number(e.val) || 0)), 0);
     totSaldoAdv += (Number(t.adv) || 0) - cashExp;
     totDrvPay += Math.round(fr * (drvPctOff / 100));
@@ -1770,6 +1772,8 @@ function closeMonthSummary(){
   let totF = 0, totAdv = 0, totDrv = 0;
   list.forEach(t => {
     const fr = t.fulfillment ? t.fulfillment.delvTotal : (t.cargo ? t.cargo.total : 0);
+        if(!fr && !(t.expenses && t.expenses.length)) return;
+        
     const cashExp = (t.expenses || new Array()).reduce((s, e) => s + (e.cat === "novedad" || e.payType === "tag" ? 0 : (Number(e.val) || 0)), 0);
     totF += fr;
     totAdv += (Number(t.adv) || 0) - cashExp;
