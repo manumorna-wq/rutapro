@@ -709,7 +709,9 @@ async function startTrip(){
   let orig = $("inpOrigin").value.trim();
   const dest = $("inpDest").value.trim();
   const adv = Number($("inpAdv").value) || 0;
+    if(!curPlate || curPlate === "AAA-000"){ alert("Primero selecciona o registra la placa del vehículo."); openModal("modalPlates"); return; }
   if(!dest) return alert("Escribe el destino del viaje.");
+
 
   const estKm = Number($("kpiDist").dataset.km) || 0;
   const pObj = plates.find(p => p.plate === curPlate) || {plate:curPlate, emptyAx:5, loadAx:6};
