@@ -1525,7 +1525,11 @@ async function renderOffice(){
         <div style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px">
           ${expHtml}
           ${t.fulfillment && t.fulfillment.photo && t.fulfillment.photo.startsWith("data:") ? `<div class="rec"><b style="color:var(--gold)">📦 Cumplido Final (${t.fulfillment.delvQty} ${t.fulfillment.unit || ""})</b><img src="${t.fulfillment.photo}" alt="cumplido"/></div>` : ""}
-        </div>
+              </div>
+      <div style="margin-top:10px;text-align:right">
+        <button class="btn danger" style="padding:7px 12px;font-size:12px" onclick="deleteTripById('${t.id}')">🗑️ Eliminar viaje</button>
+      </div>
+
       </details>
     `;
   }).join("") : '<div class="card" style="text-align:center;color:var(--mut)">Sin viajes registrados en este filtro.</div>';
@@ -1642,6 +1646,15 @@ function closeMonthSummary(){
     window.open("https://wa.me" + "/?text=" + encodeURIComponent(`${title}\n\n${txt}`), "_blank");
 
   }
+}
+function deleteTripById(id){
+  if(!confirm("¿Seguro que deseas eliminar este viaje del historial?")) return;
+  const idx = state.trips.findIndex(x => String(x.id) === String(id));
+  if(idx === -1) return;
+  state.trips.splice(idx, 1);
+  save();
+  if(typeof syncCloud === "function") syncCloud(true);
+  renderOffice();
 }
 
 </script>
