@@ -224,7 +224,8 @@
         <input id="selOffMonth" type="month" onchange="renderOffice()"/>
         </div>
       </div>
-      <button class="btn gold" style="margin-top:10px" onclick="closeMonthSummary()">📊 Cerrar Mes y Liquidar</button>
+          <button id="btnCloseMonth" class="btn gold" style="margin-top:10px" onclick="closeMonthSummary()">📊 Cerrar Mes y Liquidar</button>
+
     </div>
     <div id="offSummary"></div>
 <div id="offTrips"></div>
@@ -1334,7 +1335,29 @@ function renderWalletUI(){
   const totPaid = wallet.payments.reduce((s, x) => s + x.amount, 0);
   $("walEarned").textContent = fmtCOP(totEarned);
   $("walPaid").textContent = fmtCOP(totPaid);
-  $("walDue").textContent = fmtCOP(totEarned - totPaid);
+    const dueNow = totEarned - totPaid;
+  $("walDue").textContent = fmtCOP(dueNow);
+  let cabAdv = 0;
+  const allCabTrips = historyTrips.slice();
+  if(trip) allCabTrips.push(trip);
+  allCabTrips.forEach(t => {
+    const cExp = (t.expenses || new Array()).reduce((s, e) => s + (e.cat === "novedad" || e.payType === "tag" ? 0 : (Number(e.val) || 0)), 0);
+    cabAdv += (Number(t.adv) || 0) - cExp;
+  });
+  let walBox = document.getElementById("walBalanceInfo");
+  if(!walBox){
+    walBox = document.createElement("div");
+    walBox.id = "walBalanceInfo";
+    $("walDue").closest(".card, .grid3, div").parentNode.insertBefore(walBox, $("walHistory").parentNode);
+  }
+  const cabNeto = dueNow - cabAdv;
+  walBox.innerHTML = '<div class="card" style="margin:10px 0;border-color:rgba(56,189,248,.35);background:rgba(56,189,248,.06)">' +
+    '<div style="font-size:12px;font-weight:800;color:#38bdf8;margin-bottom:6px">⚖️ Mi Estado de Cuenta (Sin descuentos)</div>' +
+    '<div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span>🟢 A mi favor (Por cobrar):</span><b style="color:#4ade80">' + fmtCOP(dueNow) + '</b></div>' +
+    '<div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span>🟡 Saldo Anticipo en mi caja:</span><b style="color:#f59e0b">' + fmtCOP(cabAdv) + '</b></div>' +
+    '<div style="display:flex;justify-content:space-between;font-size:13px;border-top:1px solid var(--line);padding-top:6px;margin-top:4px"><b>Balance neto si cruzamos:</b><b style="color:' + (cabNeto >= 0 ? '#4ade80' : '#f87171') + '">' + fmtCOP(cabNeto) + '</b></div>' +
+  '</div>';
+
 
   const movs = [
     ...wallet.earned.map(e => ({...e, kind:"earn"})),
@@ -1465,7 +1488,23 @@ async function renderOffice(){
     });
   });
 
-  $("offSummary").innerHTML = '<div class="grid3"><div class="kpi"><small>Fletes</small><b>' + fmtCOP(totFreight) + '</b></div><div class="kpi"><small>Gastos Efectivo</small><b>' + fmtCOP(totCashExp) + '</b></div><div class="kpi"><small>Peajes TAG</small><b>' + fmtCOP(totTagExp) + '</b></div></div>';
+    const drvPctOff = (typeof wallet === "object" && wallet && wallet.pct) ? wallet.pct : 10;
+  let totDrvPay = 0, totSaldoAdv = 0;
+  list.forEach(t => {
+    const fr = t.fulfillment ? t.fulfillment.delvTotal : (t.cargo ? t.cargo.total : 0);
+    const cashExp = (t.expenses || new Array()).reduce((s, e) => s + (e.cat === "novedad" || e.payType === "tag" ? 0 : (Number(e.val) || 0)), 0);
+    totSaldoAdv += (Number(t.adv) || 0) - cashExp;
+    totDrvPay += Math.round(fr * (drvPctOff / 100));
+  });
+  const netParte = totDrvPay - totSaldoAdv;
+  $("offSummary").innerHTML = '<div class="grid3"><div class="kpi"><small>Fletes</small><b>' + fmtCOP(totFreight) + '</b></div><div class="kpi"><small>Gastos Efectivo</small><b>' + fmtCOP(totCashExp) + '</b></div><div class="kpi"><small>Peajes TAG</small><b>' + fmtCOP(totTagExp) + '</b></div></div>' +
+    '<div class="card" style="margin-top:10px;border-color:rgba(245,158,11,.35);background:rgba(245,158,11,.06)">' +
+      '<div style="font-size:12px;font-weight:800;color:var(--gold);margin-bottom:6px">⚖️ Cuentas Claras (Parte y Parte · Sin descontar)</div>' +
+      '<div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span>🟢 A favor Conductor (' + drvPctOff + '%):</span><b style="color:#38bdf8">' + fmtCOP(totDrvPay) + '</b></div>' +
+      '<div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span>🟡 Saldo Anticipo en caja Conductor:</span><b style="color:#f59e0b">' + fmtCOP(totSaldoAdv) + '</b></div>' +
+      '<div style="display:flex;justify-content:space-between;font-size:13px;border-top:1px solid var(--line);padding-top:6px;margin-top:4px"><b>Diferencia neta si cruzan:</b><b style="color:' + (netParte >= 0 ? '#4ade80' : '#f87171') + '">' + fmtCOP(netParte) + '</b></div>' +
+    '</div>';
+
 
 
 
@@ -1685,6 +1724,67 @@ function showPhoto(src){
   document.getElementById("photoViewerImg").src = src;
   box.style.display = "flex";
 }
+function getClosedMonths(){
+  try{ return JSON.parse(localStorage.getItem("rp2_closed_months") || "{}"); }catch(e){ return {}; }
+}
+function updateClosedMonthBanner(){
+  const pl = $("selOffPlate") ? ($("selOffPlate").value || "ALL") : "ALL";
+  const mo = $("selOffMonth") ? ($("selOffMonth").value || "") : "";
+  const key = pl + "_" + mo;
+  const closed = getClosedMonths()[key];
+  const btn = $("btnCloseMonth");
+  let box = document.getElementById("closedFolderBox");
+  if(!box && btn){
+    box = document.createElement("div");
+    box.id = "closedFolderBox";
+    btn.parentNode.insertBefore(box, btn);
+  }
+  if(closed){
+    if(btn) btn.style.display = "none";
+    if(box){
+      box.style.display = "block";
+      box.innerHTML = '<div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.4);color:#4ade80;font-size:12px;font-weight:800">🔒 Carpeta Cerrada y Liquidada · ' + closed.date + '<div style="font-weight:400;color:var(--mut);margin-top:3px">Fletes: ' + fmtCOP(closed.freight) + ' · A favor Cond.: ' + fmtCOP(closed.drvPay) + ' · Neto: ' + fmtCOP(closed.neto) + '</div></div>';
+    }
+  } else {
+    if(btn) btn.style.display = "";
+    if(box) box.style.display = "none";
+  }
+}
+function closeMonthSummary(){
+  const pl = $("selOffPlate").value || "ALL";
+  const mo = $("selOffMonth").value || "";
+  if(!mo) return alert("Selecciona un mes primero.");
+  const key = pl + "_" + mo;
+  const map = getClosedMonths();
+  if(map[key]) return alert("Esta carpeta mensual ya fue cerrada y bloqueada.");
+  const list = historyTrips.filter(t => (pl === "ALL" || t.plate === pl) && (!mo || (t.closedDate || t.loadDate || "").startsWith(mo)));
+  if(!list.length) return alert("No hay viajes cerrados en este filtro para liquidar.");
+  const drvPctOff = (typeof wallet === "object" && wallet && wallet.pct) ? wallet.pct : 10;
+  let totF = 0, totAdv = 0, totDrv = 0;
+  list.forEach(t => {
+    const fr = t.fulfillment ? t.fulfillment.delvTotal : (t.cargo ? t.cargo.total : 0);
+    const cashExp = (t.expenses || new Array()).reduce((s, e) => s + (e.cat === "novedad" || e.payType === "tag" ? 0 : (Number(e.val) || 0)), 0);
+    totF += fr;
+    totAdv += (Number(t.adv) || 0) - cashExp;
+    totDrv += Math.round(fr * (drvPctOff / 100));
+  });
+  const neto = totDrv - totAdv;
+  const msg = "¿Cerrar y bloquear carpeta del mes " + mo + " (" + (pl === "ALL" ? "Todas las placas" : pl) + ")?\n\n" +
+    "• Fletes del mes: " + fmtCOP(totF) + "\n" +
+    "• A favor Conductor (" + drvPctOff + "%): " + fmtCOP(totDrv) + "\n" +
+    "• Saldo Anticipo en caja: " + fmtCOP(totAdv) + "\n" +
+    "• Diferencia Neta: " + fmtCOP(neto) + "\n\n" +
+    "Una vez cerrado, este mes quedará archivado como carpeta bloqueada.";
+  if(!confirm(msg)) return;
+  map[key] = { date: new Date().toLocaleDateString("es-CO"), freight: totF, drvPay: totDrv, adv: totAdv, neto: neto };
+  localStorage.setItem("rp2_closed_months", JSON.stringify(map));
+  updateClosedMonthBanner();
+}
+const _origRenderOffice = renderOffice;
+renderOffice = async function(){
+  await _origRenderOffice.apply(this, arguments);
+  updateClosedMonthBanner();
+};
 
 
 </script>
