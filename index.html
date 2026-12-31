@@ -1338,26 +1338,32 @@ function renderWalletUI(){
     const dueNow = totEarned - totPaid;
   $("walDue").textContent = fmtCOP(dueNow);
   let cabAdv = 0;
-  const allCabTrips = historyTrips.slice();
-  if(trip) allCabTrips.push(trip);
+    const allCabTrips = historyTrips.filter(t => (!curPlate || curPlate === "AAA-000" || t.plate === curPlate));
+  if(trip && (!curPlate || curPlate === "AAA-000" || trip.plate === curPlate)) allCabTrips.push(trip);
+  let realEarned = 0;
   allCabTrips.forEach(t => {
+    const fr = t.fulfillment ? t.fulfillment.delvTotal : (t.cargo ? t.cargo.total : 0);
+    if(!fr && !(t.expenses && t.expenses.length)) return;
     const cExp = (t.expenses || new Array()).reduce((s, e) => s + (e.cat === "novedad" || e.payType === "tag" ? 0 : (Number(e.val) || 0)), 0);
     cabAdv += (Number(t.adv) || 0) - cExp;
+    realEarned += Math.round(fr * ((wallet && wallet.pct ? wallet.pct : 10) / 100));
   });
+  const aFavorCond = Math.max(dueNow, realEarned - totPaid);
   let walBox = document.getElementById("walBalanceInfo");
   if(!walBox){
     walBox = document.createElement("div");
     walBox.id = "walBalanceInfo";
+    walBox.style.cssText = "grid-column:1/-1;width:100%";
     $("walDue").closest(".card, .grid3, div").parentNode.appendChild(walBox);
   }
-
-  const cabNeto = dueNow - cabAdv;
-  walBox.innerHTML = '<div class="card" style="margin:10px 0;border-color:rgba(56,189,248,.35);background:rgba(56,189,248,.06)">' +
-    '<div style="font-size:12px;font-weight:800;color:#38bdf8;margin-bottom:6px">⚖️ Mi Estado de Cuenta (Sin descuentos)</div>' +
-    '<div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span>🟢 A mi favor (Por cobrar):</span><b style="color:#4ade80">' + fmtCOP(dueNow) + '</b></div>' +
-    '<div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span>🟡 Saldo Anticipo en mi caja:</span><b style="color:#f59e0b">' + fmtCOP(cabAdv) + '</b></div>' +
-    '<div style="display:flex;justify-content:space-between;font-size:13px;border-top:1px solid var(--line);padding-top:6px;margin-top:4px"><b>Balance neto si cruzamos:</b><b style="color:' + (cabNeto >= 0 ? '#4ade80' : '#f87171') + '">' + fmtCOP(cabNeto) + '</b></div>' +
+  const cabNeto = aFavorCond - cabAdv;
+  walBox.innerHTML = '<div class="card" style="margin:6px 0 0;border-color:rgba(56,189,248,.35);background:rgba(56,189,248,.06)">' +
+    '<div style="font-size:12px;font-weight:800;color:#38bdf8;margin-bottom:6px">⚖️ Cuentas Claras (Sin descuentos)</div>' +
+    '<div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span>🟢 Me deben (Comisiones):</span><b style="color:#4ade80">' + fmtCOP(aFavorCond) + '</b></div>' +
+    '<div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span>🟡 Le debo a la empresa (Anticipos):</span><b style="color:#f59e0b">' + fmtCOP(cabAdv) + '</b></div>' +
+    '<div style="display:flex;justify-content:space-between;font-size:13px;border-top:1px solid var(--line);padding-top:6px;margin-top:4px"><b>Saldo real a mi favor (si cruzamos):</b><b style="color:' + (cabNeto >= 0 ? '#4ade80' : '#f87171') + '">' + fmtCOP(cabNeto) + '</b></div>' +
   '</div>';
+
 
 
   const movs = [
