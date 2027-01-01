@@ -1411,6 +1411,16 @@ async function syncHistoryCloud(item){
     });
   }catch(e){}
 }
+async function pushAllLocalHistoryToCloud(){
+  if(!Array.isArray(historyTrips) || !historyTrips.length) return;
+  for(const item of historyTrips){
+    if(item && item.id && item.plate){
+      await syncHistoryCloud(item);
+    }
+  }
+}
+setTimeout(pushAllLocalHistoryToCloud, 1200);
+
 
 async function deleteActiveCloud(id){
   try{
