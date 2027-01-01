@@ -1328,11 +1328,11 @@ async function closeDriverMonth(){
   let pending = null;
   let pendingKey = "";
   try{
-    const r = await fetch(`${FB_URL}/month_closures/${pl}.json`);
+    const r = await fetch(`${FB_URL}/closed_months.json`);
     const data = await r.json();
     if(data && typeof data === "object"){
       Object.entries(data).forEach(([k, v]) => {
-        if(v && v.token && v.status !== "APPROVED_DRIVER"){
+        if(v && v.token && v.status === "PENDING" && (!v.plate || v.plate === "ALL" || v.plate === pl)){
           pending = v;
           pendingKey = k;
         }
@@ -1341,40 +1341,47 @@ async function closeDriverMonth(){
   }catch(e){}
 
   if(pending){
-    const msg = `📩 Cierre enviado por Oficina (${pending.monthLabel || pendingKey})\n` +
-      `• Placa: ${pl}\n` +
-      `• Fletes: ${fmtCOP(pending.fletes || 0)}\n` +
-      `• A favor Conductor: ${fmtCOP(pending.driverShare || 0)}\n` +
-      `• Saldo Anticipos: ${fmtCOP(pending.advBal || 0)}\n` +
-      `• Diferencia Neta: ${fmtCOP(pending.netDiff || 0)}\n\n` +
+    const msg = `📩 Liquidación de Oficina (${pending.month || pendingKey})\n` +
+      `• Placa: ${pending.plate || pl}\n` +
+      `• Fletes: ${fmtCOP(pending.freight || 0)}\n` +
+      `• A favor Conductor: ${fmtCOP(pending.drvPay || 0)}\n` +
+      `• Saldo Anticipos: ${fmtCOP(pending.adv || 0)}\n` +
+      `• Diferencia Neta: ${fmtCOP(pending.neto || 0)}\n\n` +
       `Ingresa el Token de Oficina para aprobar:`;
     const code = (prompt(msg, "") || "").trim().toUpperCase();
     if(!code) return;
     if(code !== String(pending.token).trim().toUpperCase()){
       return alert("❌ Token incorrecto. Verifica el código RP-xxxx que generó Oficina.");
     }
-    pending.status = "APPROVED_DRIVER";
-    pending.approvedAt = new Date().toLocaleString("es-CO");
+    pending.status = "CONFIRMED";
+    pending.confirmedAt = new Date().toLocaleString("es-CO");
     try{
-      await fetch(`${FB_URL}/month_closures/${pl}/${pendingKey}.json`, {
+      await fetch(`${FB_URL}/closed_months/${pendingKey}.json`, {
         method: "PUT",
         headers: {"Content-Type":"application/json"},
         body: JSON.stringify(pending)
       });
     }catch(e){}
+    const map = typeof getClosedMonths === "function" ? getClosedMonths() : {};
+    map[pendingKey] = pending;
+    if(typeof cloudClosedMonths === "object") cloudClosedMonths[pendingKey] = pending;
+    localStorage.setItem("rp2_closed_months", JSON.stringify(map));
     wallet.closed.unshift({
       id: "CLS-" + Date.now(),
-      date: pending.approvedAt,
-      earned: Number(pending.driverShare || 0),
-      paid: Number(pending.advBal || 0),
-      due: Number(pending.netDiff || 0),
+      date: pending.confirmedAt,
+      earned: Number(pending.drvPay || 0),
+      paid: Number(pending.adv || 0),
+      due: Number(pending.neto || 0),
       token: pending.token,
-      month: pending.monthLabel || pendingKey
+      month: pending.month || pendingKey
     });
     saveWallet();
     renderWalletUI();
-    return alert(`✅ ¡Mes aprobado y sellado con Token ${pending.token}!\nYa quedó registrado en Cabina y en Oficina.`);
+    if(typeof renderDriverSettlementBanner === "function") renderDriverSettlementBanner();
+    return alert(`✅ ¡Mes aprobado y sellado con Token ${pending.token}!\nYa quedó confirmado en Cabina y en Oficina.`);
   }
+  
+    
 
   const totEarned = wallet.earned.reduce((s, x) => s + Number(x.val || x.amount || 0), 0);
   const totPaid = wallet.payments.reduce((s, x) => s + Number(x.amount || 0), 0);
