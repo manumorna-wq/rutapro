@@ -1323,11 +1323,63 @@ function addDriverPayment(){
   renderWalletUI();
 }
 
-function closeDriverMonth(){
-  const totEarned = wallet.earned.reduce((s, x) => s + x.amount, 0);
-  const totPaid = wallet.payments.reduce((s, x) => s + x.amount, 0);
+async function closeDriverMonth(){
+  const pl = (typeof curPlate === "string" && curPlate) ? curPlate : "LPM860";
+  let pending = null;
+  let pendingKey = "";
+  try{
+    const r = await fetch(`${FB_URL}/month_closures/${pl}.json`);
+    const data = await r.json();
+    if(data && typeof data === "object"){
+      Object.entries(data).forEach(([k, v]) => {
+        if(v && v.token && v.status !== "APPROVED_DRIVER"){
+          pending = v;
+          pendingKey = k;
+        }
+      });
+    }
+  }catch(e){}
+
+  if(pending){
+    const msg = `📩 Cierre enviado por Oficina (${pending.monthLabel || pendingKey})\n` +
+      `• Placa: ${pl}\n` +
+      `• Fletes: ${fmtCOP(pending.fletes || 0)}\n` +
+      `• A favor Conductor: ${fmtCOP(pending.driverShare || 0)}\n` +
+      `• Saldo Anticipos: ${fmtCOP(pending.advBal || 0)}\n` +
+      `• Diferencia Neta: ${fmtCOP(pending.netDiff || 0)}\n\n` +
+      `Ingresa el Token de Oficina para aprobar:`;
+    const code = (prompt(msg, "") || "").trim().toUpperCase();
+    if(!code) return;
+    if(code !== String(pending.token).trim().toUpperCase()){
+      return alert("❌ Token incorrecto. Verifica el código RP-xxxx que generó Oficina.");
+    }
+    pending.status = "APPROVED_DRIVER";
+    pending.approvedAt = new Date().toLocaleString("es-CO");
+    try{
+      await fetch(`${FB_URL}/month_closures/${pl}/${pendingKey}.json`, {
+        method: "PUT",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify(pending)
+      });
+    }catch(e){}
+    wallet.closed.unshift({
+      id: "CLS-" + Date.now(),
+      date: pending.approvedAt,
+      earned: Number(pending.driverShare || 0),
+      paid: Number(pending.advBal || 0),
+      due: Number(pending.netDiff || 0),
+      token: pending.token,
+      month: pending.monthLabel || pendingKey
+    });
+    saveWallet();
+    renderWalletUI();
+    return alert(`✅ ¡Mes aprobado y sellado con Token ${pending.token}!\nYa quedó registrado en Cabina y en Oficina.`);
+  }
+
+  const totEarned = wallet.earned.reduce((s, x) => s + Number(x.val || x.amount || 0), 0);
+  const totPaid = wallet.payments.reduce((s, x) => s + Number(x.amount || 0), 0);
   const due = totEarned - totPaid;
-  if(!confirm(`¿Cerrar liquidación del mes?\nGanado: ${fmtCOP(totEarned)}\nAbonado: ${fmtCOP(totPaid)}\nSaldo pendiente: ${fmtCOP(due)}`)) return;
+  if(!confirm(`No hay cierres pendientes de Oficina en nube.\n¿Cerrar mes local?\nGanado: ${fmtCOP(totEarned)}\nAbonado: ${fmtCOP(totPaid)}\nSaldo: ${fmtCOP(due)}`)) return;
   wallet.closed.unshift({
     id: "CLS-" + Date.now(),
     date: new Date().toLocaleDateString("es-CO"),
@@ -1335,11 +1387,12 @@ function closeDriverMonth(){
     paid: totPaid,
     due
   });
-  wallet.earned = new Array();
-  wallet.payments = new Array();
+  wallet.earned = [];
+  wallet.payments = [];
   saveWallet();
   renderWalletUI();
 }
+
 
 function renderWalletUI(){
   const totEarned = wallet.earned.reduce((s, x) => s + x.amount, 0);
