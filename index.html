@@ -1535,7 +1535,36 @@ function fmtDur(ms){
   return h > 0 ? `${h}h ${m}m` : `${m} min`;
 }
 
+async function forceSyncCloudNow(){
+  await pushAllLocalHistoryToCloud();
+  const r = await fetch(`${FB_URL}/history_trips.json`);
+  const cloud = await r.json();
+  let count = 0;
+  const pls = new Set();
+  if(cloud && typeof cloud === "object"){
+    Object.entries(cloud).forEach(([kp, bp]) => {
+      if(bp && typeof bp === "object"){
+        Object.values(bp).forEach(t => {
+          if(t && t.id){ count++; pls.add(t.plate || kp); }
+        });
+      }
+    });
+  }
+  if($("viewOffice") && !$("viewOffice").classList.contains("hide")) await renderOffice();
+  alert(`✅ Sincronización Nube OK\n• Viajes en nube: ${count}\n• Placas detectadas: ${pls.size ? Array.from(pls).join(", ") : "Ninguna"}`);
+}
 async function renderOffice(){
+  let syncBtn = document.getElementById("btnForceCloudSync");
+  if(!syncBtn && $("selOffPlate")){
+    syncBtn = document.createElement("button");
+    syncBtn.id = "btnForceCloudSync";
+    syncBtn.type = "button";
+    syncBtn.className = "btn";
+    syncBtn.style.cssText = "margin-top:8px;width:100%;background:rgba(59,130,246,.18);border:1px solid rgba(59,130,246,.5);color:#93c5fd";
+    syncBtn.textContent = "🔄 Sincronizar Nube y Placas";
+    syncBtn.onclick = forceSyncCloudNow;
+    $("selOffPlate").parentNode.appendChild(syncBtn);
+  }
   const pl = $("selOffPlate").value || "ALL";
   const mo = $("selOffMonth").value || "";
   let list = historyTrips.slice();
@@ -1544,7 +1573,7 @@ async function renderOffice(){
   try{
     const r = await fetch(`${FB_URL}/history_trips.json`);
     const cloud = await r.json();
-        if(cloud){
+    if(cloud){
       const byId = new Map(list.map(x => [x.id, x]));
       Object.entries(cloud).forEach(([kPlate, byPlate]) => {
         if(byPlate && typeof byPlate === "object"){
