@@ -1427,19 +1427,30 @@ async function syncHistoryCloud(item){
   }catch(e){ return false; }
 }
 async function pushAllLocalHistoryToCloud(){
-  if(!Array.isArray(historyTrips) || !historyTrips.length) return;
-  let okCount = 0;
-  for(const item of historyTrips){
-    if(item && item.id){
-      if(await syncHistoryCloud(item)) okCount++;
-    }
+  const toSync = Array.isArray(historyTrips) ? historyTrips.slice() : [];
+  if(typeof wallet === "object" && wallet && Array.isArray(wallet.earned)){
+    wallet.earned.forEach(w => {
+      if(w && w.id && !toSync.some(x => x.id === w.id)){
+        const flete = w.pct ? Math.round((Number(w.val)||0) / (Number(w.pct)/100)) : 0;
+        toSync.push({
+          id: w.id,
+          plate: w.plate || curPlate || "LPM860",
+          closedDate: w.date || "",
+          loadDate: w.date || "",
+          route: w.note || "",
+          cargo: { total: flete },
+          adv: 0,
+          expenses: []
+        });
+      }
+    });
   }
-  if(okCount > 0 && !sessionStorage.getItem("rp_synced_ok")){
-    sessionStorage.setItem("rp_synced_ok", "1");
-    console.log("Sincronizados en nube:", okCount);
+  for(const item of toSync){
+    if(item && item.id) await syncHistoryCloud(item);
   }
 }
 setTimeout(pushAllLocalHistoryToCloud, 1200);
+
 
 async function deleteActiveCloud(id){
   try{
