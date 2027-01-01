@@ -1429,11 +1429,26 @@ function tapLogoMenu(){
 }
 
 async function openOffice(){
+  try{
+    const r = await fetch(`${FB_URL}/config/office_pin.json`);
+    const cloudPin = await r.json();
+    if(cloudPin && typeof cloudPin === "string" && cloudPin.trim().length >= 4){
+      localStorage.setItem(KEY_PIN, cloudPin.trim());
+    }
+  }catch(e){}
   let pin = localStorage.getItem(KEY_PIN);
   if(!pin){
     pin = prompt("Crea tu PIN secreto de Oficina (4 números):", "");
     if(!pin || pin.trim().length < 4) return alert("Debes crear un PIN de al menos 4 dígitos.");
-    localStorage.setItem(KEY_PIN, pin.trim());
+    const clean = pin.trim();
+    localStorage.setItem(KEY_PIN, clean);
+    try{
+      await fetch(`${FB_URL}/config/office_pin.json`, {
+        method: "PUT",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify(clean)
+      });
+    }catch(e){}
   } else {
     const chk = prompt("Ingresa el PIN de Oficina:", "");
     if(chk !== pin) return alert("PIN incorrecto.");
@@ -1452,12 +1467,23 @@ async function openOffice(){
   await renderOffice();
 }
 
-function changeOfficePin(){
+async function changeOfficePin(){
   const np = prompt("Nuevo PIN de Oficina (mínimo 4 dígitos):", "");
   if(!np || np.trim().length < 4) return;
-  localStorage.setItem(KEY_PIN, np.trim());
-  alert("PIN de Oficina actualizado.");
+  const clean = np.trim();
+  localStorage.setItem(KEY_PIN, clean);
+  try{
+    await fetch(`${FB_URL}/config/office_pin.json`, {
+      method: "PUT",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify(clean)
+    });
+    alert("✅ PIN de Oficina actualizado y sincronizado en la nube.");
+  }catch(e){
+    alert("PIN de Oficina actualizado localmente.");
+  }
 }
+
 
 function fmtMoney(n){ return fmtCOP(n); }
 function fmtDur(ms){
@@ -1618,12 +1644,33 @@ function closeAdmin(){
   $("viewDriver").classList.remove("hide");
 }
 
-function changeMasterKey(){
-  const nk = prompt("Nueva Clave Maestra:", "");
-  if(!nk || nk.trim().length < 4) return;
-  localStorage.setItem("rp2_master_key", nk.trim());
-  alert("Clave Maestra actualizada.");
+async function syncMasterKeyFromCloud(){
+  try{
+    const r = await fetch(`${FB_URL}/config/master_key.json`);
+    const k = await r.json();
+    if(k && typeof k === "string" && k.trim().length >= 4){
+      localStorage.setItem("rp2_master_key", k.trim());
+    }
+  }catch(e){}
 }
+syncMasterKeyFromCloud();
+async function changeMasterKey(){
+  const nk = prompt("Nueva Clave Maestra (sincronizada en la nube):", "");
+  if(!nk || nk.trim().length < 4) return;
+  const clean = nk.trim();
+  localStorage.setItem("rp2_master_key", clean);
+  try{
+    await fetch(`${FB_URL}/config/master_key.json`, {
+      method: "PUT",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify(clean)
+    });
+    alert("✅ Clave Maestra actualizada y sincronizada en la nube.");
+  }catch(e){
+    alert("Clave Maestra guardada localmente.");
+  }
+}
+
 
 function addCompanyLicense(){
   const name = $("admEmpName").value.trim();
