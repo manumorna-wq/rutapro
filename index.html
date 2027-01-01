@@ -2028,6 +2028,9 @@ startTrip = function(){
   }
 };
 setTimeout(renderManifestBox, 400);
+if(new URLSearchParams(location.search).get("oficina") === "1"){
+  setTimeout(openOffice, 350);
+}
 
 
 </script>
