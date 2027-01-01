@@ -1403,6 +1403,44 @@ async function syncCloud(force){
 }
 
 async function syncHistoryCloud(item){
+  const safeId = String(item.id || Date.now()).replace(/[^a-zA-Z0-9_-]/g, "_");
+  const safePl = String(item.plate || "SIN_PLACA").replace(/[^a-zA-Z0-9_-]/g, "_");
+  try{
+    let r = await fetch(`${FB_URL}/history_trips/${safePl}/${safeId}.json`, {
+      method: "PUT",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify(item)
+    });
+    if(!r.ok){
+      const lite = Object.assign({}, item, {
+        manifestPhoto: "",
+        fulfillment: item.fulfillment ? Object.assign({}, item.fulfillment, {photo:""}) : null,
+        expenses: (item.expenses || []).map(e => Object.assign({}, e, {photo:""}))
+      });
+      r = await fetch(`${FB_URL}/history_trips/${safePl}/${safeId}.json`, {
+        method: "PUT",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify(lite)
+      });
+    }
+    return r.ok;
+  }catch(e){ return false; }
+}
+async function pushAllLocalHistoryToCloud(){
+  if(!Array.isArray(historyTrips) || !historyTrips.length) return;
+  let okCount = 0;
+  for(const item of historyTrips){
+    if(item && item.id){
+      if(await syncHistoryCloud(item)) okCount++;
+    }
+  }
+  if(okCount > 0 && !sessionStorage.getItem("rp_synced_ok")){
+    sessionStorage.setItem("rp_synced_ok", "1");
+    console.log("Sincronizados en nube:", okCount);
+  }
+}
+setTimeout(pushAllLocalHistoryToCloud, 1200);
+
   try{
     await fetch(`${FB_URL}/history_trips/${item.plate}/${item.id}.json`, {
       method: "PUT",
