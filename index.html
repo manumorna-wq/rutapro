@@ -1441,30 +1441,12 @@ async function pushAllLocalHistoryToCloud(){
 }
 setTimeout(pushAllLocalHistoryToCloud, 1200);
 
-  try{
-    await fetch(`${FB_URL}/history_trips/${item.plate}/${item.id}.json`, {
-      method: "PUT",
-      headers: {"Content-Type":"application/json"},
-      body: JSON.stringify(item)
-    });
-  }catch(e){}
-}
-async function pushAllLocalHistoryToCloud(){
-  if(!Array.isArray(historyTrips) || !historyTrips.length) return;
-  for(const item of historyTrips){
-    if(item && item.id && item.plate){
-      await syncHistoryCloud(item);
-    }
-  }
-}
-setTimeout(pushAllLocalHistoryToCloud, 1200);
-
-
 async function deleteActiveCloud(id){
   try{
-    await fetch(`${FB_URL}/active_trips/${id}.json`, {method:"DELETE"});
+    await fetch(`${FB_URL}/active_trips/${id}.json`, {method: "DELETE"});
   }catch(e){}
 }
+
 
 function tapLogoMenu(){
   logoTaps++;
