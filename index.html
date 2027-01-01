@@ -1954,9 +1954,18 @@ async function confirmDriverSettlement(key){
 }
 const _origRenderOffice = renderOffice;
 renderOffice = async function(){
+  const curPl = $("selOffPlate") ? $("selOffPlate").value : "ALL";
+  const setPlates = new Set(plates.map(p => p.plate));
+  historyTrips.forEach(t => { if(t.plate) setPlates.add(t.plate); });
+  if($("selOffPlate")){
+    $("selOffPlate").innerHTML = `<option value="ALL">Todas las placas</option>` +
+      Array.from(setPlates).map(pl => `<option value="${pl}">${pl}</option>`).join("");
+    if(Array.from(setPlates).includes(curPl) || curPl === "ALL") $("selOffPlate").value = curPl;
+  }
   await _origRenderOffice.apply(this, arguments);
   await syncClosedMonthsFromCloud();
 };
+
 setTimeout(syncClosedMonthsFromCloud, 800);
 
 let draftManifPhoto = "";
