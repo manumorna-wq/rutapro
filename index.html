@@ -1793,14 +1793,31 @@ function showPhoto(src){
   document.getElementById("photoViewerImg").src = src;
   box.style.display = "flex";
 }
+let cloudClosedMonths = {};
 function getClosedMonths(){
-  try{ return JSON.parse(localStorage.getItem("rp2_closed_months") || "{}"); }catch(e){ return {}; }
+  let local = {};
+  try{ local = JSON.parse(localStorage.getItem("rp2_closed_months") || "{}"); }catch(e){}
+  return Object.assign({}, local, cloudClosedMonths);
+}
+async function syncClosedMonthsFromCloud(){
+  try{
+    const r = await fetch(`${FB_URL}/closed_months.json`);
+    const d = await r.json();
+    if(d && typeof d === "object"){
+      cloudClosedMonths = d;
+      const merged = getClosedMonths();
+      localStorage.setItem("rp2_closed_months", JSON.stringify(merged));
+    }
+  }catch(e){}
+  updateClosedMonthBanner();
+  renderDriverSettlementBanner();
 }
 function updateClosedMonthBanner(){
   const pl = $("selOffPlate") ? ($("selOffPlate").value || "ALL") : "ALL";
   const mo = $("selOffMonth") ? ($("selOffMonth").value || "") : "";
   const key = pl + "_" + mo;
-  const closed = getClosedMonths()[key];
+  const map = getClosedMonths();
+  const closed = map[key] || map["ALL_" + mo];
   const btn = $("btnCloseMonth");
   let box = document.getElementById("closedFolderBox");
   if(!box && btn){
@@ -1811,15 +1828,21 @@ function updateClosedMonthBanner(){
   if(closed){
     if(btn) btn.style.display = "none";
     if(box){
+      const isConf = closed.status === "CONFIRMED";
+      const stTxt = isConf
+        ? '✅ Confirmado por Conductor'
+        : ('⏳ Pendiente aprobación Conductor · Token: <b>' + (closed.token || 'N/A') + '</b>');
       box.style.display = "block";
-      box.innerHTML = '<div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.4);color:#4ade80;font-size:12px;font-weight:800">🔒 Carpeta Cerrada y Liquidada · ' + closed.date + '<div style="font-weight:400;color:var(--mut);margin-top:3px">Fletes: ' + fmtCOP(closed.freight) + ' · A favor Cond.: ' + fmtCOP(closed.drvPay) + ' · Neto: ' + fmtCOP(closed.neto) + '</div></div>';
+      box.innerHTML = '<div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.4);color:#4ade80;font-size:12px;font-weight:800">🔒 Carpeta Cerrada · ' + closed.date +
+        '<div style="font-weight:600;color:' + (isConf ? '#4ade80' : '#fbbf24') + ';margin-top:3px">' + stTxt + '</div>' +
+        '<div style="font-weight:400;color:var(--mut);margin-top:3px">Fletes: ' + fmtCOP(closed.freight) + ' · A favor Cond.: ' + fmtCOP(closed.drvPay) + ' · Neto: ' + fmtCOP(closed.neto) + '</div></div>';
     }
   } else {
     if(btn) btn.style.display = "";
     if(box) box.style.display = "none";
   }
 }
-function closeMonthSummary(){
+async function closeMonthSummary(){
   const pl = $("selOffPlate").value || "ALL";
   const mo = $("selOffMonth").value || "";
   if(!mo) return alert("Selecciona un mes primero.");
@@ -1832,30 +1855,110 @@ function closeMonthSummary(){
   let totF = 0, totAdv = 0, totDrv = 0;
   list.forEach(t => {
     const fr = t.fulfillment ? t.fulfillment.delvTotal : (t.cargo ? t.cargo.total : 0);
-        if(!fr && !(t.expenses && t.expenses.length)) return;
-        
+    if(!fr && !(t.expenses && t.expenses.length)) return;
     const cashExp = (t.expenses || new Array()).reduce((s, e) => s + (e.cat === "novedad" || e.payType === "tag" ? 0 : (Number(e.val) || 0)), 0);
     totF += fr;
     totAdv += (Number(t.adv) || 0) - cashExp;
     totDrv += Math.round(fr * (drvPctOff / 100));
   });
   const neto = totDrv - totAdv;
-  const msg = "¿Cerrar y bloquear carpeta del mes " + mo + " (" + (pl === "ALL" ? "Todas las placas" : pl) + ")?\n\n" +
+  const token = "RP-" + Math.floor(1000 + Math.random() * 9000);
+  const msg = "¿Cerrar y liquidar carpeta del mes " + mo + " (" + (pl === "ALL" ? "Todas las placas" : pl) + ")?\n\n" +
     "• Fletes del mes: " + fmtCOP(totF) + "\n" +
     "• A favor Conductor (" + drvPctOff + "%): " + fmtCOP(totDrv) + "\n" +
     "• Saldo Anticipo en caja: " + fmtCOP(totAdv) + "\n" +
-    "• Diferencia Neta: " + fmtCOP(neto) + "\n\n" +
-    "Una vez cerrado, este mes quedará archivado como carpeta bloqueada.";
+    "• Diferencia Neta: " + fmtCOP(neto) + "\n" +
+    "• Código Token de confirmación: " + token + "\n\n" +
+    "Se enviará al conductor en Cabina para su confirmación.";
   if(!confirm(msg)) return;
-  map[key] = { date: new Date().toLocaleDateString("es-CO"), freight: totF, drvPay: totDrv, adv: totAdv, neto: neto };
+  const record = {
+    key: key, month: mo, plate: pl,
+    date: new Date().toLocaleDateString("es-CO"),
+    freight: totF, drvPay: totDrv, adv: totAdv, neto: neto,
+    token: token, status: "PENDING"
+  };
+  map[key] = record;
+  cloudClosedMonths[key] = record;
   localStorage.setItem("rp2_closed_months", JSON.stringify(map));
+  try{
+    await fetch(`${FB_URL}/closed_months/${key}.json`, {
+      method: "PUT",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify(record)
+    });
+  }catch(e){}
   updateClosedMonthBanner();
+  renderDriverSettlementBanner();
+  alert("✅ Mes cerrado y enviado a Cabina con Token: " + token);
+}
+function renderDriverSettlementBanner(){
+  let box = document.getElementById("drvTokenBanner");
+  const anchor = document.getElementById("drvClearBox") || document.getElementById("wHistList");
+  if(!anchor) return;
+  if(!box){
+    box = document.createElement("div");
+    box.id = "drvTokenBanner";
+    anchor.parentNode.insertBefore(box, anchor);
+  }
+  const map = getClosedMonths();
+  const pending = Object.values(map).filter(c => c && c.status === "PENDING");
+  if(!pending.length){
+    box.innerHTML = "";
+    return;
+  }
+  box.innerHTML = pending.map(c =>
+    '<div style="margin-bottom:10px;padding:12px;border-radius:12px;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.55)">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">' +
+        '<b style="font-size:13px;color:#fbbf24">🔔 Liquidación de Oficina (' + (c.month || '') + ')</b>' +
+        '<span style="font-size:11px;padding:2px 8px;border-radius:999px;background:rgba(0,0,0,.35);color:#fde68a">Token: <b>' + (c.token || '') + '</b></span>' +
+      '</div>' +
+      '<div style="font-size:12px;color:var(--txt);line-height:1.5;margin-bottom:8px">' +
+        'Comisiones: <b>' + fmtCOP(c.drvPay) + '</b> · Anticipo cruzado: <b>' + fmtCOP(c.adv) + '</b><br>' +
+        'Saldo Neto a recibir: <b style="color:#4ade80;font-size:14px">' + fmtCOP(c.neto) + '</b>' +
+      '</div>' +
+      '<button type="button" class="btn green" style="width:100%" onclick="confirmDriverSettlement(\'' + c.key + '\')">✅ Confirmar Pago / Liquidación (' + (c.token || '') + ')</button>' +
+    '</div>'
+  ).join("");
+}
+async function confirmDriverSettlement(key){
+  const map = getClosedMonths();
+  const c = map[key];
+  if(!c) return;
+  if(!confirm("¿Confirmas haber recibido y aprobado la liquidación " + (c.token || "") + " por neto " + fmtCOP(c.neto) + "?")) return;
+  c.status = "CONFIRMED";
+  c.confirmedAt = new Date().toLocaleDateString("es-CO");
+  map[key] = c;
+  cloudClosedMonths[key] = c;
+  localStorage.setItem("rp2_closed_months", JSON.stringify(map));
+  if(typeof wallet === "object" && wallet){
+    wallet.abonos = wallet.abonos || [];
+    wallet.abonos.push({
+      id: "tok_" + Date.now(),
+      date: new Date().toISOString().slice(0,10),
+      val: Number(c.drvPay) || 0,
+      note: "Liquidación aprobada (" + (c.token || c.month) + ")"
+    });
+    if(typeof saveWallet === "function") saveWallet();
+    if(typeof renderWallet === "function") renderWallet();
+  }
+  try{
+    await fetch(`${FB_URL}/closed_months/${key}.json`, {
+      method: "PUT",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify(c)
+    });
+  }catch(e){}
+  renderDriverSettlementBanner();
+  updateClosedMonthBanner();
+  alert("✅ Liquidación confirmada y sincronizada con Oficina.");
 }
 const _origRenderOffice = renderOffice;
 renderOffice = async function(){
   await _origRenderOffice.apply(this, arguments);
-  updateClosedMonthBanner();
+  await syncClosedMonthsFromCloud();
 };
+setTimeout(syncClosedMonthsFromCloud, 800);
+
 let draftManifPhoto = "";
 function onManifestPhoto(inp){
   const f = inp.files && inp.files[0];
