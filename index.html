@@ -2202,8 +2202,26 @@ let draftManifPhoto = "";
 function onManifestPhoto(inp){
   const f = inp.files && inp.files[0];
   if(!f) return;
+  const isPdf = f.type === "application/pdf" || /\.pdf$/i.test(f.name || "");
+  if(isPdf && f.size > 1600000){
+    return alert("⚠️ El PDF pesa más de 1.5 MB. Comprímelo o tómale captura.");
+  }
   const r = new FileReader();
   r.onload = () => {
+    if(isPdf){
+      const dataUrl = r.result;
+      if(trip){
+        trip.manifestPhoto = dataUrl;
+        trip.manifestName = f.name || "Manifiesto.pdf";
+        localStorage.setItem("rp2_trip", JSON.stringify(trip));
+        renderManifestBox();
+      } else {
+        draftManifPhoto = dataUrl;
+        const st = $("lblDraftManif");
+        if(st) st.textContent = "📄 PDF listo: " + (f.name || "Manifiesto.pdf");
+      }
+      return;
+    }
     const img = new Image();
     img.onload = () => {
       const c = document.createElement("canvas");
@@ -2227,6 +2245,39 @@ function onManifestPhoto(inp){
   };
   r.readAsDataURL(f);
 }
+
+const _origShowPhoto = typeof showPhoto === "function" ? showPhoto : null;
+showPhoto = function(src){
+  if(typeof src === "string" && src.startsWith("data:application/pdf")){
+    let m = document.getElementById("pdfViewerModal");
+    if(!m){
+      m = document.createElement("div");
+      m.id = "pdfViewerModal";
+      m.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(2,6,23,.95);display:flex;flex-direction:column;padding:12px";
+      document.body.appendChild(m);
+    }
+    m.style.display = "flex";
+    m.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <a href="${src}" download="Manifiesto_RNDC.pdf" style="background:#2563eb;color:#fff;padding:8px 14px;border-radius:8px;text-decoration:none;font-weight:700;font-size:13px">⬇️ Descargar / Abrir PDF</a>
+      <button type="button" onclick="document.getElementById('pdfViewerModal').style.display='none'" style="background:#ef4444;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-weight:700">✕ Cerrar</button>
+    </div>
+    <iframe src="${src}" style="flex:1;width:100%;border:none;border-radius:10px;background:#fff"></iframe>`;
+    return;
+  }
+  if(_origShowPhoto) return _origShowPhoto(src);
+};
+
+setInterval(() => {
+  document.querySelectorAll('input[onchange*="onManifestPhoto"]').forEach(el => {
+    el.setAttribute("accept", "image/*,application/pdf,.pdf");
+    el.removeAttribute("capture");
+    const lbl = el.parentElement;
+    if(lbl && lbl.tagName === "LABEL" && lbl.innerHTML.includes("Foto")){
+      lbl.innerHTML = lbl.innerHTML.replace("📷 Foto", "📎 PDF / Foto");
+    }
+  });
+}, 1000);
+
 function saveActiveManifest(){
   if(!trip) return;
   const num = ($("inpActManif") ? $("inpActManif").value : "").trim();
