@@ -2273,6 +2273,30 @@ if(new URLSearchParams(location.search).get("oficina") === "1"){
 
 
 </script>
+<div style="text-align:center;margin:14px 0 24px">
+  <button type="button" onclick="document.getElementById('modalLegal').style.display='flex'" style="background:transparent;border:1px solid rgba(148,163,184,.35);color:#94a3b8;padding:7px 14px;border-radius:999px;font-size:12px;cursor:pointer">
+    ⚖️ Términos Legales, Privacidad y Responsabilidad
+  </button>
+</div>
+
+<div id="modalLegal" style="display:none;position:fixed;inset:0;z-index:99998;background:rgba(2,6,23,.88);align-items:center;justify-content:center;padding:16px">
+  <div style="max-width:480px;max-height:82vh;overflow-y:auto;background:#0f172a;border:1px solid #334155;border-radius:16px;padding:20px;color:#e2e8f0;font-size:13px;line-height:1.55;text-align:left">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;border-bottom:1px solid #1e293b;padding-bottom:8px">
+      <strong style="color:#fbbf24;font-size:15px">⚖️ Marco Legal y Privacidad · RutaPRO</strong>
+      <button type="button" onclick="document.getElementById('modalLegal').style.display='none'" style="background:#ef4444;color:#fff;border:none;border-radius:8px;padding:4px 10px;font-weight:700;cursor:pointer">✕</button>
+    </div>
+
+    <p style="margin:0 0 10px"><strong style="color:#38bdf8">1. Naturaleza de la Herramienta:</strong> RutaPRO es una aplicación de apoyo operativo y registro administrativo de viajes, gastos y liquidaciones de flota. No actúa como empresa de transporte público, empleador ni entidad financiera, y no reemplaza contratos laborales, mercantiles ni documentos oficiales (RNDC / DIAN).</p>
+
+    <p style="margin:0 0 10px"><strong style="color:#38bdf8">2. Veracidad y Cierre por Token:</strong> Cada usuario es responsable de la exactitud de los valores, manifiestos y comprobantes fotográficos registrados. La confirmación mediante Token único (<code>RP-xxxx</code>) constituye aceptación digital del cruce de cuentas del periodo entre las partes.</p>
+
+    <p style="margin:0 0 10px"><strong style="color:#38bdf8">3. Privacidad y Datos (Ley 1581 de 2012 - Colombia):</strong> RutaPRO recolecta placa del vehículo, código técnico del dispositivo (<code>EQ-xxxx</code>), ubicación GPS durante viajes activos y soportes de gastos exclusivamente para control operativo y auditoría de flota. Los datos se alojan en nube segura con acceso restringido y no se comercializan a terceros. El titular puede solicitar consulta, corrección o supresión al administrador de la cuenta.</p>
+
+    <p style="margin:0 0 14px"><strong style="color:#38bdf8">4. Seguridad Vial y Limitación Técnica:</strong> Los cálculos de distancia, peajes y porcentajes son referenciales. Por seguridad vial, el conductor debe operar la aplicación únicamente con el vehículo detenido y estacionado en lugar seguro conforme al Código Nacional de Tránsito.</p>
+
+    <button type="button" onclick="document.getElementById('modalLegal').style.display='none'" style="width:100%;padding:10px;border-radius:10px;border:none;background:#2563eb;color:#fff;font-weight:700;cursor:pointer">Entendido y Aceptar</button>
+  </div>
+</div>
 
 </body>
 </html>
