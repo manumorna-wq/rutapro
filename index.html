@@ -1503,16 +1503,30 @@ async function renderOffice(){
   try{
     const r = await fetch(`${FB_URL}/history_trips.json`);
     const cloud = await r.json();
-    if(cloud){
+        if(cloud){
       const byId = new Map(list.map(x => [x.id, x]));
-      Object.values(cloud).forEach(byPlate => {
+      Object.entries(cloud).forEach(([kPlate, byPlate]) => {
         if(byPlate && typeof byPlate === "object"){
-          Object.values(byPlate).forEach(t => { if(t && t.id) byId.set(t.id, t); });
+          Object.values(byPlate).forEach(t => {
+            if(t && t.id){
+              if(!t.plate && kPlate) t.plate = kPlate;
+              byId.set(t.id, t);
+            }
+          });
         }
       });
       list = Array.from(byId.values());
+      historyTrips = list.slice();
+      const setPlates = new Set(plates.map(p => p.plate));
+      list.forEach(t => { if(t.plate) setPlates.add(t.plate); });
+      if($("selOffPlate")){
+        $("selOffPlate").innerHTML = `<option value="ALL">Todas las placas</option>` +
+          Array.from(setPlates).map(p => `<option value="${p}">${p}</option>`).join("");
+        $("selOffPlate").value = (Array.from(setPlates).includes(pl) || pl === "ALL") ? pl : "ALL";
+      }
     }
   }catch(e){}
+
 
   list = list.filter(t => {
     const okPl = pl === "ALL" || t.plate === pl;
