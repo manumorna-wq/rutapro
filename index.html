@@ -462,7 +462,7 @@ let plates = safeParse(KEY_PLATES, [{plate:"AAA-000",emptyAx:5,loadAx:6}]);
 let curPlate = localStorage.getItem(KEY_CUR_PLATE) || (plates[0] && plates[0].plate) || "AAA-000";
 let trip = safeParse(KEY_ACTIVE, null);
 let historyTrips = safeParse(KEY_HISTORY, []);
-let wallet = safeParse(KEY_WALLET, {pct:15, earned:[], payments:[], closed:[]});
+let wallet = safeParse(KEY_WALLET, {pct:00, earned:[], payments:[], closed:[]});
 
 const DEVICE_ID = (() => {
   let id = localStorage.getItem("rp2_device_id");
@@ -519,17 +519,36 @@ async function checkDeviceAuthorization(){
 }
 
 async function authorizeCabDeviceFromOffice(){
-  const dev = (prompt("Código de Equipo del conductor (ej. EQ-4829):", "") || "").trim().toUpperCase();
+  let listTxt = "";
+  try{
+    const all = await fetch(`${FB_URL}/authorized_devices.json`).then(r=>r.json());
+    if(all){
+      const act = Object.entries(all).filter(([,v]) => v && v.active);
+      if(act.length) listTxt = "\n\n📋 Equipos activos:\n" + act.map(([k,v]) => `• ${k} → ${v.plate}`).join("\n");
+    }
+  }catch(e){}
+  const mode = (prompt(`Gestión de Teléfonos de Cabina:\n\n1 = ACTIVAR / ASIGNAR placa\n2 = DESACTIVAR / REVOCAR acceso${listTxt}\n\nEscribe 1 o 2:`, "1") || "").trim();
+  if(mode === "2"){
+    const dev = (prompt(`Código de Equipo a DESACTIVAR (ej. EQ-6064):${listTxt}`, "") || "").trim().toUpperCase();
+    if(!dev) return;
+    try{
+      await fetch(`${FB_URL}/authorized_devices/${dev}.json`, { method:"DELETE" });
+      alert(`🚫 Equipo ${dev} desactivado.`);
+    }catch(e){ alert("❌ Error de red al desactivar."); }
+    return;
+  }
+  if(mode !== "1") return;
+  const dev = (prompt("Código de Equipo a ACTIVAR (ej. EQ-6064):", "") || "").trim().toUpperCase();
   if(!dev) return;
-  const pl = (prompt(`Placa para asignar al equipo ${dev} (ej. LPM860):`, "") || "").trim().toUpperCase();
+  const pl = (prompt(`Placa para asignar a ${dev} (ej. LPM860):`, "") || "").trim().toUpperCase();
   if(!pl) return;
   try{
     await fetch(`${FB_URL}/authorized_devices/${dev}.json`, {
       method:"PUT", headers:{"Content-Type":"application/json"},
       body: JSON.stringify({ plate: pl, active: true, since: new Date().toLocaleDateString("es-CO") })
     });
-    alert(`✅ Equipo ${dev} autorizado permanentemente para la placa ${pl}.`);
-  }catch(e){ alert("❌ Error de red al autorizar equipo."); }
+    alert(`✅ Equipo ${dev} autorizado para ${pl}.`);
+  }catch(e){ alert("❌ Error de red al autorizar."); }
 }
 
 window.addEventListener("load", () => {
@@ -542,10 +561,11 @@ window.addEventListener("load", () => {
       b.type = "button";
       b.className = "btn";
       b.style.cssText = "margin-top:8px;width:100%;background:rgba(245,158,11,.18);border:1px solid rgba(245,158,11,.5);color:#fcd34d";
-      b.textContent = "🔐 Autorizar Teléfono de Cabina";
+      b.textContent = "🔐 Activar / Desactivar Teléfono";
       b.onclick = authorizeCabDeviceFromOffice;
       btnSync.parentNode.appendChild(b);
     }
+
   }, 1200);
 });
 
