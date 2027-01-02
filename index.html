@@ -2011,17 +2011,26 @@ function closeMonthSummary(){
 }
 async function deleteTripById(id){
   if(!confirm("¿Seguro que deseas eliminar este viaje del historial?")) return;
+  const allList = [...(typeof historyTrips !== "undefined" ? historyTrips : []), ...(typeof cloudHistoryTrips !== "undefined" ? cloudHistoryTrips : [])];
+  const target = allList.find(x => String(x.id) === String(id));
+  const pl = (target && target.plate) || ($("selOffPlate") && $("selOffPlate").value !== "ALL" ? $("selOffPlate").value : curPlate);
   const idx = historyTrips.findIndex(x => String(x.id) === String(id));
-  const target = idx !== -1 ? historyTrips[idx] : null;
   if(idx !== -1){
     historyTrips.splice(idx, 1);
     save();
   }
-  if(target && target.plate && typeof FB_URL !== "undefined"){
-    try{ await fetch(FB_URL + "/history_trips/" + encodeURIComponent(target.plate) + "/" + encodeURIComponent(target.id) + ".json", { method:"DELETE" }); }catch(e){}
+  if(typeof cloudHistoryTrips !== "undefined"){
+    const cIdx = cloudHistoryTrips.findIndex(x => String(x.id) === String(id));
+    if(cIdx !== -1) cloudHistoryTrips.splice(cIdx, 1);
+  }
+  if(pl && typeof FB_URL !== "undefined"){
+    try{
+      await fetch(`${FB_URL}/history_trips/${encodeURIComponent(pl)}/${encodeURIComponent(id)}.json`, { method:"DELETE" });
+    }catch(e){}
   }
   renderOffice();
 }
+
 function showPhoto(src){
   let box = document.getElementById("photoViewerBox");
   if(!box){
