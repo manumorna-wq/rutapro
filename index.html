@@ -2011,11 +2011,15 @@ function closeMonthSummary(){
 }
 async function deleteTripById(id){
   if(!confirm("¿Seguro que deseas eliminar este viaje del historial?")) return;
+  if(typeof trip !== "undefined" && trip && String(trip.id) === String(id)){
+    trip = null;
+    localStorage.removeItem(KEY_TRIP);
+  }
   const idx = historyTrips.findIndex(x => String(x.id) === String(id));
   if(idx !== -1){
     historyTrips.splice(idx, 1);
-    save();
   }
+  save();
   if(typeof FB_URL !== "undefined"){
     try{
       const cloud = await fetch(`${FB_URL}/history_trips.json`).then(r => r.json());
@@ -2030,10 +2034,12 @@ async function deleteTripById(id){
           }
         }
       }
+      await fetch(`${FB_URL}/trips.json`, { method:"DELETE" });
     }catch(e){}
   }
-  renderOffice();
+  await renderOffice();
 }
+
 
 
 function showPhoto(src){
